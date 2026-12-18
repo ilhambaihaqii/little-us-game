@@ -1,0 +1,28 @@
+{
+  "name": "little-us-game",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Little Us — A little world, made for two. Cozy 3D couple life simulation.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:packages": "npm run build -w @little-us/types && npm run build -w @little-us/shared",
+    "dev": "npm run build:packages && concurrently -k -n server,web -c magenta,cyan \"npm run dev -w @little-us/server\" \"npm run dev -w @little-us/web\"",
+    "dev:server": "npm run build:packages && npm run dev -w @little-us/server",
+    "dev:web": "npm run build:packages && npm run dev -w @little-us/web",
+    "build": "npm run build:packages && npm run build -w @little-us/server && npm run build -w @little-us/web",
+    "start": "npm run start -w @little-us/server",
+    "typecheck": "npm run build:packages && npm run typecheck -w @little-us/server && npm run typecheck -w @little-us/web",
+    "seed": "npm run build:packages && npm run seed -w @little-us/server",
+    "reset": "npm run build:packages && npm run reset -w @little-us/server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

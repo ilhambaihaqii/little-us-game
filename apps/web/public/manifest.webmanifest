@@ -1,0 +1,14 @@
+{
+  "name": "Little Us — A little world, made for two",
+  "short_name": "Little Us",
+  "description": "Dunia 3D kecil untuk berdua: rumah, hewan peliharaan, kenangan, dan hadiah.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFF6FA",
+  "theme_color": "#F8DCE8",
+  "lang": "id",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
