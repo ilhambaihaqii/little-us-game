@@ -1,6 +1,6 @@
 import { clamp, clampToWorld, WORLD_BOUNDS } from "@little-us/shared";
 
-const ALLOWED_ANIMATIONS = new Set(["idle", "walk", "run", "sit", "wave", "dance", "hug", "hold_hands", "kiss"]);
+const ALLOWED_ANIMATIONS = new Set(["idle", "walk", "run", "sit", "wave", "dance", "hug", "hold_hands", "kiss", "jump", "happy", "sad", "sleep", "interact"]);
 const MAX_SPEED = 9.5; // units per second — faster than running speed, rejects teleports
 
 export interface MoveInput {

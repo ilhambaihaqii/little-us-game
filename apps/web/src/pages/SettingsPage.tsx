@@ -14,6 +14,7 @@ import { useAuthStore, applyBootstrapResponse } from "../stores/authStore";
 import { api, errorMessage } from "../services/api";
 import { toast } from "../stores/toastStore";
 import { Avatar, ErrorNote, PageHead } from "../components/ui";
+import { QUALITY_OPTIONS, clearGraphicsQuality, getStoredQuality, resolveGraphicsQuality, setGraphicsQuality, type GraphicsQuality } from "../game/quality";
 
 const AVATAR_COLORS = ["#F4B6C8", "#C7B2EC", "#A8D8C0", "#F7D08A", "#9CC7E8", "#F5A9A0", "#B8A1E3", "#F29BB8", "#8FCBE8", "#F4CE7A"];
 const GARDEN_STYLES: { value: WorldConfig["gardenStyle"]; label: string; desc: string }[] = [
@@ -54,6 +55,8 @@ export function SettingsPage() {
   const [wallColor, setWallColor] = useState(world?.wallColor || DEFAULT_WORLD.wallColor);
   const [worldBusy, setWorldBusy] = useState(false);
   const [worldError, setWorldError] = useState<string | null>(null);
+  const [quality, setQualityState] = useState<GraphicsQuality>(() => resolveGraphicsQuality());
+  const [qualityCustom, setQualityCustom] = useState<boolean>(() => getStoredQuality() !== null);
 
   useEffect(() => {
     setDisplayName(profile.displayName);
@@ -321,6 +324,25 @@ export function SettingsPage() {
           </form>
         ) : null}
 
+        {/* Graphics quality (local device setting) */}
+        <div className="card card-pad col" style={{ gridColumn: "1 / -1" }}>
+          <h3 style={{ margin: 0 }}>🖥️ Kualitas Grafis 3D <span className="tiny muted" style={{ fontWeight: 500 }}>· tersimpan di perangkat ini</span></h3>
+          <p className="muted small" style={{ margin: 0 }}>Pilih sesuai kemampuan perangkatmu. Perubahan langsung diterapkan ke dunia 3D tanpa perlu memuat ulang. Mode otomatis memilih berdasarkan perangkat (ponsel / RAM kecil → Rendah, laptop menengah → Sedang, PC kuat → Tinggi).</p>
+          <div className="choice-row">
+            {QUALITY_OPTIONS.map((q) => (
+              <button key={q.value} type="button" className={`choice ${quality === q.value ? "choice-active" : ""}`} title={q.desc} onClick={() => { setGraphicsQuality(q.value); setQualityState(q.value); setQualityCustom(true); toast.success(`Kualitas grafis: ${q.label}`); }}>
+                {q.label}
+              </button>
+            ))}
+            {qualityCustom ? (
+              <button type="button" className="choice" onClick={() => { clearGraphicsQuality(); const q = resolveGraphicsQuality(); setQualityState(q); setQualityCustom(false); toast.info("Kualitas grafis kembali ke mode otomatis."); }}>
+                Otomatis
+              </button>
+            ) : null}
+          </div>
+          <div className="tiny muted">{QUALITY_OPTIONS.find((q) => q.value === quality)?.desc}{qualityCustom ? "" : " (Mode otomatis)"}</div>
+        </div>
+
         {/* About & logout */}
         <div className="card card-pad col" style={{ gridColumn: "1 / -1" }}>
           <h3 style={{ margin: 0 }}><ShieldCheck size={18} style={{ verticalAlign: "-3px" }} /> Tentang Little Us &amp; Privasi</h3>
@@ -328,7 +350,7 @@ export function SettingsPage() {
             <div>💗 <strong>Little Us</strong> — {GAME_TAGLINE} Dunia kecil untuk berdua: rumah 3D, hewan peliharaan, mini games, kenangan, dan koleksi hadiah nyata.</div>
             <div>🔐 Data kalian hanya bisa diakses oleh dua anggota dunia: setiap permintaan REST dan realtime diverifikasi keanggotaan couple di server. Media (foto/video/voice note) disimpan privat dan hanya bisa diakses lewat tautan bertanda tangan yang kedaluwarsa.</div>
             <div>💾 Versi lokal ini menyimpan data di server Little Us (SQLite + penyimpanan privat). Skema Supabase + Row Level Security + Storage privat tersedia di folder <code>supabase/</code> untuk deployment produksi.</div>
-            <div>🧸 3D dibuat secara prosedural dengan Three.js (tanpa aset eksternal) agar ringan di perangkat kelas menengah dan browser Android.</div>
+            <div>🧸 Dunia & karakter 3D dibangun secara prosedural dengan Three.js (tanpa aset eksternal) agar ringan di perangkat kelas menengah dan browser Android. Pipeline untuk memuat model GLB/GLTF ber-rig (beserta animasi skeletal) sudah disiapkan di <code>src/game/assets/</code>; selama belum ada file model berlisensi yang ditambahkan, animasi yang tampil adalah animasi prosedural (bukan skeletal).</div>
           </div>
           <div className="divider" />
           <div className="row-between" style={{ flexWrap: "wrap", gap: "0.6rem" }}>

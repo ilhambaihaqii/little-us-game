@@ -13,24 +13,25 @@ import {
   PencilRuler,
   RotateCcw,
   Smile,
+  Sparkles,
   User as UserIcon,
   X,
   ZoomIn,
   LoaderCircle,
 } from "lucide-react";
-import type { CoupleMember, Gift, InteractionType, Memory, Pet, RoomZone } from "@little-us/types";
+import type { CharacterAnimation, CoupleMember, Gift, InteractionType, Memory, Pet, RoomZone } from "@little-us/types";
 import { PET_ACTIONS, ZONE_LABEL, formatCoins, petMood } from "@little-us/shared";
 import { useAuthStore, applyBootstrapResponse } from "../stores/authStore";
 import { useWorldStore } from "../stores/worldStore";
 import { toast } from "../stores/toastStore";
 import { WorldScene, type CameraPreset, type SceneMode, type SceneSelection } from "../game/world/WorldScene";
-import { ChatPanel, EmotePanel, InteractionRequestModal, InteractionsPanel, Joystick, PetsPanel } from "../components/world/WorldPanels";
+import { ActionPanel, ChatPanel, EmotePanel, InteractionRequestModal, InteractionsPanel, Joystick, PetsPanel } from "../components/world/WorldPanels";
 import { MinigamePanel, type MinigameTab } from "../components/world/MinigamePanel";
 import { SelectionCard } from "../components/world/SelectionCard";
 import { EditorPanel } from "../components/world/EditorPanel";
 import { api, errorMessage } from "../services/api";
 
-type Panel = "chat" | "emotes" | "interactions" | "pets" | "minigames" | null;
+type Panel = "chat" | "emotes" | "actions" | "interactions" | "pets" | "minigames" | null;
 
 const CAM_PRESETS: { value: CameraPreset; label: string; icon: ReactNode }[] = [
   { value: "follow", label: "Ikuti karakter", icon: <UserIcon size={17} /> },
@@ -331,6 +332,9 @@ export function WorldPage({ initialMode, initialPanel, initialMinigameTab }: { i
           <ChatPanel chat={chat} myId={profile.id} members={members} onSend={sendChat} onClose={() => setPanel(null)} />
         ) : null}
         {mode === "play" && panel === "emotes" ? <EmotePanel onPick={pickEmote} onClose={() => setPanel(null)} /> : null}
+        {mode === "play" && panel === "actions" ? (
+          <ActionPanel onAction={(anim: CharacterAnimation, ms: number) => sceneRef.current?.triggerAction(anim, ms)} onClose={() => setPanel(null)} />
+        ) : null}
         {mode === "play" && panel === "interactions" ? (
           <InteractionsPanel
             partnerName={partner ? partnerNameOf(members, partner.userId) : "Pasanganmu"}
@@ -383,7 +387,7 @@ export function WorldPage({ initialMode, initialPanel, initialMinigameTab }: { i
               <div className="hud-pill hud-touch-hint" style={{ pointerEvents: "none" }}>🕹️ Geser joystick untuk bergerak · seret layar untuk memutar kamera</div>
             ) : mode === "play" ? (
               <div className="hud-dock" style={{ pointerEvents: "none" }}>
-                <span className="tiny muted strong" style={{ padding: "0 0.5rem" }}>WASD / panah untuk jalan · Shift lari · klik objek / pasangan untuk berinteraksi</span>
+                <span className="tiny muted strong" style={{ padding: "0 0.5rem" }}>WASD / panah jalan · Shift lari · Spasi lompat · Q lambai · H senang · klik objek / pasangan untuk berinteraksi</span>
               </div>
             ) : (
               <div className="hud-pill">🛠️ Mode Edit Rumah · perubahan tersinkron otomatis</div>
@@ -392,6 +396,7 @@ export function WorldPage({ initialMode, initialPanel, initialMinigameTab }: { i
           <div className="hud-dock">
             {mode === "play" ? (
               <>
+                <DockBtn active={panel === "actions"} onClick={() => togglePanel("actions")} icon={<Sparkles size={18} />} label="Aksi" title="Gerakan & ekspresi karakter" />
                 <DockBtn active={panel === "emotes"} onClick={() => togglePanel("emotes")} icon={<Smile size={18} />} label="Emote" title="Kirim emote" />
                 <DockBtn active={panel === "interactions"} onClick={() => togglePanel("interactions")} icon={<Heart size={18} />} label="Interaksi" title="Interaksi dengan pasangan" />
                 <DockBtn active={panel === "pets"} onClick={() => togglePanel("pets")} icon={<PawPrint size={18} />} label="Hewan" title="Hewan peliharaan" badge={pets.length || undefined} />

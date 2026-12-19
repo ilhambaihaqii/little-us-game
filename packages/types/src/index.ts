@@ -50,7 +50,7 @@ export interface AuthResponse {
 export type BodyType = "petite" | "standard" | "tall";
 export type EyeShape = "round" | "sleepy" | "sparkle" | "happy";
 export type HairStyle = "short" | "bob" | "long" | "twin" | "bun" | "wavy" | "ponytail";
-export type TopStyle = "sweater" | "hoodie" | "tee" | "dress" | "cardigan" | "overalls";
+export type TopStyle = "sweater" | "hoodie" | "tee" | "dress" | "cardigan" | "overalls" | "pajamas" | "summer" | "seasonal";
 export type BottomStyle = "pants" | "skirt" | "shorts";
 export type ShoesStyle = "sneakers" | "boots" | "maryjanes" | "slippers";
 export type AccessoryStyle = "none" | "glasses" | "ribbon" | "headphones" | "flower" | "cap";
@@ -382,7 +382,12 @@ export type CharacterAnimation =
   | "dance"
   | "hug"
   | "hold_hands"
-  | "kiss";
+  | "kiss"
+  | "jump"
+  | "happy"
+  | "sad"
+  | "sleep"
+  | "interact";
 
 export type InteractionType = "wave" | "hug" | "hold_hands" | "dance" | "sit" | "kiss" | "follow";
 

@@ -20,11 +20,19 @@ import { toast } from "../stores/toastStore";
 
 const ANIMS: { value: CharacterAnimation; label: string }[] = [
   { value: "idle", label: "Idle" },
+  { value: "walk", label: "Jalan" },
+  { value: "run", label: "Lari" },
+  { value: "jump", label: "Lompat" },
   { value: "wave", label: "Melambai" },
   { value: "dance", label: "Menari" },
-  { value: "run", label: "Berlari" },
   { value: "sit", label: "Duduk" },
   { value: "hug", label: "Pelukan" },
+  { value: "hold_hands", label: "Gandengan" },
+  { value: "kiss", label: "Cium" },
+  { value: "happy", label: "Senang" },
+  { value: "sad", label: "Sedih" },
+  { value: "sleep", label: "Tidur" },
+  { value: "interact", label: "Interaksi" },
 ];
 
 function Swatches({ colors, value, onChange }: { colors: string[]; value: string; onChange: (c: string) => void }) {

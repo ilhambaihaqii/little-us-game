@@ -8,9 +8,11 @@
 | npm | 12.2.1 (minimal 10) | npm workspaces |
 | Browser | Chrome/Edge/Firefox/Safari modern, Chrome Android | Butuh WebGL2 untuk dunia 3D |
 | (Opsional) Supabase | — | Hanya untuk deployment produksi; mode lokal tidak memerlukannya |
-| (Opsional) Blender | — | Tidak diperlukan: semua model dibuat prosedural di Three.js |
+| (Opsional) Blender | — | Tidak diperlukan: semua model dibuat prosedural di Three.js. Blender hanya dibutuhkan jika ingin mengekspor model GLB ber-rig sendiri untuk pipeline `AssetManager` (lihat [`apps/web/src/game/assets/README.md`](../apps/web/src/game/assets/README.md)) |
 
 Tidak dibutuhkan Docker, database eksternal, maupun aset gambar/3D dari internet.
+
+> **Tip performa:** di laptop lama (mis. RAM 4 GB / GPU terintegrasi), buka **Settings → Kualitas Grafis 3D → Rendah atau Sedang**. Game mendeteksi perangkat secara otomatis (mobile / core ≤ 2 / RAM ≤ 2 GB → Rendah; core ≥ 8 & RAM ≥ 8 GB → Tinggi; lainnya Sedang), dan pilihan manual langsung tersimpan di perangkat tersebut.
 
 > **PowerShell:** jika menjalankan `npm` memunculkan error `npm.ps1 cannot be loaded because running scripts is disabled`, gunakan `npm.cmd` atau `cmd /c "npm run ..."`.
 
@@ -146,6 +148,8 @@ npm run build         # build produksi lengkap
 | `Cannot find native binding` saat `vite build` | `npm install -D -w @little-us/web @rolldown/binding-win32-x64-msvc@1.5.1` (atau hapus `node_modules` + `package-lock.json`, lalu `npm install` ulang) |
 | `EALLOWGIT` saat `npm install` | Jangan pasang paket meta `colyseus` (menarik `uWebSockets.js` dari git). Proyek ini hanya memakai `@colyseus/core`, `@colyseus/ws-transport`, `@colyseus/schema` |
 | Layar 3D hitam / kosong | Pastikan WebGL2 aktif (chrome://gpu). Coba matikan akselerasi perangkat keras yang bermasalah atau perbarui driver/Chrome |
+| Dunia 3D terasa berat / patah-patah | Buka **Settings → Kualitas Grafis 3D** lalu pilih **Rendah** (bayangan mati, DPR 1×, rumput/bunga/partikel lebih sedikit). Tutup tab lain yang memakai WebGL |
+| Ingin mulai dari pengaturan kualitas otomatis | Settings → Kualitas Grafis 3D → **Otomatis** (menghapus `littleus.graphicsQuality` dari localStorage) |
 | Pasangan tidak terlihat online | Pastikan keduanya tergabung di couple yang sama, membuka halaman Dunia 3D/Mini Games, dan server dapat dijangkau (cek firewall / `VITE_WS_URL`) |
 | Upload gagal 413 | Batas ukuran: media 25 MB, audio 15 MB, foto hadiah 10 MB |
 | Suara voice note tidak terekam | Browser butuh izin mikrofon & HTTPS/localhost. Alternatif: unggah file audio |

@@ -184,14 +184,17 @@ Sinkronisasi state dilakukan otomatis oleh `@colyseus/schema` (binary patch). Kl
 ### Lapisan 3D (`apps/web/src/game/`)
 | Modul | Peran |
 | --- | --- |
-| `world/WorldEnvironment.ts` | Membangun lot dunia prosedural: lantai, dinding potong (cutaway tanpa atap), 7 zona ruangan, taman, kolam, pagar, langit, pencahayaan lembut, partikel cuaca (kelopak, gerimis, kunang-kunang, salju), tema warna. |
-| `characters/CharacterRig.ts` | Karakter chibi low-poly: kepala besar, rambut per gaya, mata per bentuk/warna, pakaian (atasan/bawahan/sepatu), aksesori, ekspresi, model couple outfit; animasi prosedural `idle/walk/run/sit/wave/dance/hug/holdHands/kiss/follow`; memasang model hadiah wearable (kalung, gelang, cincin, jam, jepit rambut, gantungan kunci). |
+| `world/WorldEnvironment.ts` | Membangun lot dunia prosedural: lantai, dinding potong (cutaway tanpa atap), 7 zona ruangan, taman, kolam, pagar, langit, pencahayaan lembut, partikel cuaca (kelopak, gerimis, kunang-kunang, salju), tema warna. Mengelola **siklus siang–malam** (`CYCLE_SECONDS = 360`: siang → senja → malam → fajar; cuaca `stars`/tema Starry memaksa malam), bulan + halo, bayangan lembut berbasis kualitas (2048/1024/nonaktif), `cameraColliders` (box dinding rumah untuk tabrakan kamera), `setQuality(q)`, serta mengintegrasikan `WorldDecor`. |
+| `world/WorldDecor.ts` | Lapisan dekorasi baru yang dibangun di atas lingkungan dasar (menghindari posisi furnitur/objek kenangan seed): jalan batu hati melengkung, gazebo, area bermain (bak pasir + kincir), 6 tiang lampu taman, batu hias, rumput (InstancedMesh, maks. 640, angin via `onBeforeCompile`) & bunga liar (maks. 300), dekorasi eksterior rumah (atap/listplank/pilaster/jendela berbingkai + kotak bunga/lampu dinding), hiasan gerbang samping, built-in interior (ruang tengah, kamar tidur, dapur, Memory Room), 22 kunang-kunang malam. Antarmuka: `createWorldDecor(parent, { quality }) → { group, setNight(nightAmt, duskAmt), setQuality(q), update(dt, time), dispose() }`. Jumlah instance & lampu menyesuaikan kualitas grafis. |
+| `world/WorldScene.ts` | Orkestrasi renderer WebGL2, kamera orbit/preset (`world`, `follow`, `near`, `top`) dengan *follow* halus + zoom/rotasi + **tabrakan kamera** (`cameraColliders`), input (keyboard, mouse, sentuh, joystick), aksi solo via `triggerAction(anim, ms)` (keyboard Spasi/Q/E/H/J/Z atau panel Aksi), mode `play`/`editor`, penerapan kualitas grafis live via event `littleus:quality`, animasi loop, dispose resource. |
+| `characters/CharacterRig.ts` | Karakter chibi low-poly hasil overhaul: wajah lembut, mata dengan pupil & highlight, alis, blush, beberapa ekspresi mulut, rambut berlayer dengan poni (7 gaya), pakaian dengan lipatan & detail untuk 9 atasan (sweater, hoodie, tee, dress, cardigan, overall, piyama, musim panas, musim dingin), bawahan, sepatu detail, aksesori, couple outfit. Animasi prosedural: `idle/walk/run/sit/wave/dance/hug/hold_hands/kiss/follow/jump/happy/sad/sleep/interact` dengan fase langkah persisten (`phase += speed/stride·2π·dt`) agar langkah sinkron dengan kecepatan; `update(anim, time, dt, speed?, turn?)`. Tetap memasang model hadiah wearable. **Catatan:** ini rig prosedural bersegmen, bukan skeletal skinning GLB. |
+| `assets/AssetManager.ts` + `assets/README.md` | Pipeline opsional untuk model GLB/GLTF ber-rig: `GLTFLoader` diimpor dinamis (lazy), cache per URL, `SkeletonUtils.clone` untuk instance, `CHARACTER_CLIP_MAP` untuk memetakan nama clip ke animasi game, `register/load/loadById/instantiate/createAnimator`. `RIGGED_MODELS` sengaja **kosong** — belum ada GLB ber-rig yang dibundel; panduan drop-in & lisensi ada di `assets/README.md`. |
+| `quality.ts` | Deteksi & penyimpanan kualitas grafis per perangkat (`littleus.graphicsQuality` di localStorage, event `littleus:quality`): `low` / `medium` / `high`, deteksi otomatis dari `hardwareConcurrency`, `deviceMemory`, dan mobile/desktop. |
 | `pets/PetRig.ts` | Model kucing/anjing/kelinci prosedural + aksesori + animasi jalan/idle. |
 | `furniture/FurnitureModels.ts` | 35 model furnitur prosedural dengan warna kustom. |
 | `gifts/GiftModels.ts` | 14 model hadiah 3D (teddy, bunny plush, bouquet, gift box, music box, photo frame, mug, letter, necklace, bracelet, ring, watch, hair clip, keychain) dengan warna, pita, aksesori, charm, ukiran (tekstur kanvas), skala, dan opsional foto. |
 | `memories/MemoryObjectModels.ts` | 7 objek kenangan: tree, fountain, flower, bench, mailbox, monument, photo_frame (menampilkan foto kenangan sebagai tekstur). |
 | `world/WorldEntities.ts` | Menyelaraskan snapshot realtime ke mesh Three.js (pemain, pet, furnitur, objek kenangan, hadiah) dan memilih objek lewat raycast. |
-| `world/WorldScene.ts` | Orkestrasi renderer WebGL2, kamera orbit/preset (`world`, `follow`, `near`, `top`), input (keyboard, mouse, sentuh, joystick), mode `play`/`editor`, animasi loop, dispose resource. |
 | `previews.ts` | Konten pratinjau untuk `ThreePreview` (pasangan, karakter, pet, hadiah, furnitur). |
 | `utils.ts` | Helper tekstur kanvas, `disposeTree`, `loadPhotoTexture`, material pastel. |
 
@@ -211,9 +214,16 @@ Sinkronisasi state dilakukan otomatis oleh `@colyseus/schema` (binary patch). Kl
 
 ## 7. Performa & Kompatibilitas
 
-- **Tanpa aset eksternal**: seluruh geometri & tekstur dibuat di runtime (primitif low-poly, tekstur kanvas untuk ukiran/foto). Tidak ada permintaan jaringan untuk model/teksur.
-- **Low-poly & material hemat**: `MeshStandardMaterial`/`MeshLambertMaterial` sederhana, jumlah draw call dijaga; objek statis lingkungan digabung sejauh praktis.
-- **WebGL2**, `powerPreference: "high-performance"` opsional, `devicePixelRatio` dibatasi (`Math.min(dpr, 2)`), resize responsif.
+- **Tanpa aset eksternal**: seluruh geometri & tekstur dibuat di runtime (primitif low-poly, tekstur kanvas untuk ukiran/foto). Tidak ada permintaan jaringan untuk model/tekstur; pipeline `AssetManager` untuk GLB ber-rig bersifat opsional dan belum diaktifkan (`RIGGED_MODELS` kosong, karakter memakai rig prosedural).
+- **Tiga tingkat kualitas grafis** (`quality.ts`, default otomatis dari perangkat):
+  - **Rendah**: bayangan nonaktif, DPR 1×, rumput ±180 / bunga liar ±84 / partikel ±28%, lampu titik malam lebih sedikit, cocok untuk perangkat RAM 2–4 GB / GPU terintegrasi lama.
+  - **Sedang**: bayangan lembut 1024px, DPR 1.5× (desktop) / 1.25× (mobile), rumput ±384 / bunga ±180 / partikel ±60%.
+  - **Tinggi**: bayangan lembut 2048px, DPR 2× (desktop) / 1.4× (mobile), rumput 640 / bunga 300 / partikel 100%, lampu & dekorasi malam maksimal.
+  - Perubahan kualitas langsung berlaku tanpa reload lewat event `littleus:quality` (`WorldScene` → renderer + DPR, `WorldEnvironment.setQuality`, `WorldDecor.setQuality`, partikel cuaca).
+- **Instancing & low-poly**: rumput dan bunga liar memakai `InstancedMesh` dengan geometri gabungan; jumlah instance diatur lewat `.count` sesuai kualitas. Material `MeshStandardMaterial`/`MeshLambertMaterial` sederhana, tekstur kanvas untuk ukiran/foto, frustum culling aktif, dan objek statis digabung sejauh praktis.
+- **Bayangan hemat**: hanya lampu matahari utama yang cast shadow (kualitas sedang/tinggi), ukuran peta bayangan dipilih per kualitas; di kualitas rendah bayangan dimatikan total.
+- **Lazy loading aset berat**: `AssetManager` mengimpor `GLTFLoader` secara dinamis; preview 3D membuat renderer terpisah hanya saat komponen `ThreePreview` terpasang.
+- **WebGL2**, `devicePixelRatio` dibatasi per kualitas: Rendah 1×, Sedang 1.25× (mobile) / 1.5× (desktop), Tinggi 1.4× (mobile) / 2× (desktop), resize responsif.
 - **Realtime hemat bandwidth**: posisi dikirim ~10–15 Hz hanya saat berubah; state lain via patch biner Colyseus.
 - **Reconnect**: `worldStore` mencoba `room.reconnect(token)` / join ulang dengan backoff saat koneksi putus; indikator status di HUD.
 - **Mobile**: layout responsif (sidebar → tab bar bawah), joystick virtual, tombol HUD besar, kamera sentuh; panel menjadi bottom sheet.

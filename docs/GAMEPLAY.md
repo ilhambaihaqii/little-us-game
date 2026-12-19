@@ -20,19 +20,22 @@
 
 Buka **Karakter** di sidebar. Semua perubahan tampil langsung pada pratinjau 3D (putar dengan seret, zoom dengan scroll):
 
-- **Tipe tubuh**, **warna kulit**, **bentuk & warna mata**
-- **Gaya & warna rambut**
-- **Atasan, bawahan, sepatu** (warna bebas dari palet pastel)
-- **Aksesori** (kacamata, topi, bunga, headphone, dll.)
-- **Ekspresi** wajah (senyum, ceria, malu, terkejut, dll.)
-- **Couple Outfit** — pilih satu tema pasangan agar serasi (mis. *Sakura Date*, *Mint Picnic*, *Lavender Night*)
-- Animasi pratinjau: idle, walk, run, sit, wave, dance, hug, hold hands
+- **Tipe tubuh** (Mungil, Standar, Tinggi) dan **warna kulit**
+- **Bentuk & warna mata** (Bulat, Ngantuk, Berbinar, Ceria) — mata punya pupil, highlight, dan alis yang bisa menyesuaikan ekspresi
+- **Gaya rambut** (Pendek, Bob, Panjang, Kuncir Dua, Sanggul, Bergelombang, Kuncir Kuda) dengan poni/ layer dan **warna rambut**
+- **Atasan**: Sweater, Hoodie, Kaos, Dress, Cardigan, Overall, Piyama, Musim Panas, Musim Dingin — lengkap dengan lipatan kain, kerah, dan saku; **bawahan** (celana panjang, rok, celana pendek); **sepatu** (sneakers, boots, Mary Janes, sandal) dengan sol & tali detail
+- **Aksesori**: kacamata, pita rambut, headphone, bunga, topi
+- **Ekspresi** wajah (senyum, malu, kedip, ngantuk, cemberut, gembira) dengan mulut, blush, dan alis berbeda
+- **Couple Outfit** — pilih satu tema pasangan agar serasi (Strawberry Milk, Lavender Sky, Matcha Latte, Peach Sunset, Midnight Stars, Ocean Breeze)
+- **14 animasi pratinjau**: idle, walk, run, jump, wave, dance, sit, hug, hold hands, kiss, happy, sad, sleep, interact
 
 Simpan → karakter langsung terlihat di dunia dan oleh pasangan.
 
+> **Catatan teknis:** karakter memakai rig prosedural bersegmen (bukan skeletal mesh GLB). Pipeline untuk memuat GLB ber-rig berlisensi legal sudah disiapkan di `apps/web/src/game/assets/AssetManager.ts` (lihat `apps/web/src/game/assets/README.md`).
+
 ## 3. Dunia 3D (Game World)
 
-Buka **Dunia 3D** (`/world`). Kamera default menampilkan seluruh lot rumah & taman dari sudut isometrik.
+Buka **Dunia 3D** (`/world`). Kamera default menampilkan seluruh lot rumah & taman dari sudut isometrik, lalu bisa diganti ke mode **Ikuti** (kamera *follow* halus di belakang karakter), **Dekat**, atau **Atas**.
 
 ### Kontrol
 | Aksi | Desktop | Android / Sentuh |
@@ -42,12 +45,42 @@ Buka **Dunia 3D** (`/world`). Kamera default menampilkan seluruh lot rumah & tam
 | Kamera orbit | Seret mouse + tahan | Seret satu jari di area dunia |
 | Zoom | Scroll mouse | Cubit dua jari |
 | Preset kamera | Tombol HUD: Dunia / Ikuti / Dekat / Atas | Tombol HUD |
+| Lompat | `Spasi` (atau panel 🎭 Aksi) | Panel 🎭 Aksi |
+| Lambai | `Q` | Panel 🎭 Aksi |
+| Interaksi / ambil objek | `E` | Panel 🎭 Aksi |
+| Senang / Sedih / Tidur | `H` / `J` / `Z` | Panel 🎭 Aksi |
+| Menari | Panel 🎭 Aksi (💃 Menari) | Panel 🎭 Aksi |
+
+- Kamera mengikuti karakter dengan gerak halus, mendukung zoom & rotasi 360°, dan **tidak menembus dinding/rumah** (tabrakan kamera otomatis mendorong kamera ke depan saat terhalang).
+- Karakter selalu menghadap arah gerak; kecepatan langkah kaki mengikuti kecepatan jalan/lari (tanpa *foot sliding*), dan aksi solo (lompat, lambai, menari, dll.) disinkronkan ke pasangan lewat realtime.
 
 ### HUD
 - **Kiri atas**: nama & avatar karakter, zona saat ini (Ruang Tengah, Kamar Tidur, Dapur, Kamar Mandi, Balkon, Taman, Memory Room), koin bersama, status koneksi dan kehadiran pasangan.
-- **Kanan**: panel **Chat** (pesan real-time, riwayat 40 pesan), **Emote** (😊), **Interaksi** (💞), **Aksi** (pet & mini game), **Kamera**, dan tombol **Editor**.
+- **Kanan**: panel **Chat** (pesan real-time, riwayat 40 pesan), **Emote** (😊), **Interaksi** (💞), **Aksi** (panel gerakan solo 🎭), **Hewan**, **Mini Games**, **Kamera**, dan tombol **Edit Rumah**.
 - **Klik/tap objek** di dunia → kartu detail: pasangan (ajak interaksi), pet (aksi cepat), furnitur (info), hadiah terpajang, objek kenangan.
 - **Kiri bawah (mobile)**: joystick virtual.
+
+### Siklus Siang–Malam & Cuaca
+- Dunia memiliki **siklus siang–malam otomatis ±6 menit**: pagi → siang → senja (langit jingga-ungu, cahaya hangat) → malam berbintang → fajar.
+- Saat senja/malam: **lampu taman, lampu dinding rumah, string light balkon & garland hati, jendela rumah, dan kunang-kunang** menyala; langit menampilkan bulan, bintang, dan awan yang bergerak perlahan.
+- Cuaca **Kunang-kunang** dan tema **Starry** memaksa suasana malam. Cuaca lain (Cerah, Kelopak Sakura, Gerimis, Salju, Senja) tetap mengikuti siklus.
+- Pengaturan **tema, cuaca, gaya taman, warna lantai & dinding** ada di Settings → Dunia.
+
+### Kualitas Grafis 3D
+Buka **Settings → Kualitas Grafis 3D** (tersimpan di perangkat itu saja):
+| Mode | Bayangan | Resolusi (DPR) | Rumput, bunga liar, partikel |
+| --- | --- | --- | --- |
+| **Rendah** | Nonaktif | maks. 1× | ±28% |
+| **Sedang** | Lembut 1024px | maks. 1.25× (HP) / 1.5× (desktop) | ±60% |
+| **Tinggi** | Lembut 2048px | maks. 1.4× (HP) / 2× (desktop) | 100% |
+| **Otomatis** | Dipilih dari perangkat (jumlah core, perkiraan RAM, mobile/desktop) | — | — |
+
+Perubahan langsung diterapkan ke dunia yang sedang terbuka tanpa perlu memuat ulang. Perangkat lama (mis. RAM 2–4 GB) disarankan memakai **Rendah** atau **Sedang**.
+
+### Elemen Dunia
+- **Taman**: jalan batu hati melengkung, air mancur, kolam ikan koi, bangku taman, ayunan, gazebo, area bermain (bak pasir & kincir), 6 tiang lampu, batu hias, semak, pohon beragam, rumput & bunga liar yang bergoyang tertiup angin, pagar putih dengan gerbang berhias lentera & planter.
+- **Rumah**: atap & dinding bertekstur, listplank, jendela berbingkai dengan daun jendela & kotak bunga, pintu utama, teras & balkon dengan string light, lampu dinding.
+- **Interior**: Ruang Tengah (sofa, karpet oval, meja kopi, lampu lantai, lukisan dinding), Kamar Tidur (karpet, bingkai foto, hiasan hati & bintang, string light), Dapur (rak bumbu, rak piring), Memory Room (garland hati). Furnitur yang dibeli lewat House Editor tetap tampil dan bisa diatur seperti biasa.
 
 ### Interaksi berpasangan
 Pilih pasangan (klik karakternya atau lewat panel Interaksi):
@@ -142,6 +175,7 @@ Buka **Koleksi Hadiah** (`/gifts`). Hadiah adalah **hadiah nyata** yang kalian c
 
 - **Profil**: nama tampilan, warna avatar.
 - **Dunia**: nama dunia, tanggal anniversary, bersama sejak, tema (Sakura, Lavender, Mint, Sunset, Starry), cuaca (Cerah, Kelopak Sakura, Gerimis, Kunang-kunang, Salju, Senja), gaya taman, warna lantai & dinding.
+- **Kualitas Grafis 3D**: Rendah / Sedang / Tinggi / Otomatis (lihat bagian [Kualitas Grafis 3D](#kualitas-grafis-3d)); tersimpan di perangkat, tidak mengubah data dunia.
 - **Undangan**: lihat/salin kode, buat ulang (jika masih sendiri).
 - **Keluar** dari akun.
 

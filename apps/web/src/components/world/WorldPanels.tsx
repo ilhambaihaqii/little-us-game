@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Heart, Send, X } from "lucide-react";
-import type { ChatMessage, CoupleMember, InteractionType, Pet } from "@little-us/types";
+import type { CharacterAnimation, ChatMessage, CoupleMember, InteractionType, Pet } from "@little-us/types";
 import { EMOJIS, INTERACTIONS, PET_ACTIONS, petMood } from "@little-us/shared";
 import { useWorldStore } from "../../stores/worldStore";
 import { Modal } from "../Modal";
@@ -99,6 +99,48 @@ export function EmotePanel({ onPick, onClose }: { onPick: (emoji: string) => voi
           ))}
         </div>
         <div className="tiny muted mt-2">Emote akan muncul di atas kepalamu dan dilihat pasangan secara real-time.</div>
+      </div>
+    </div>
+  );
+}
+
+// ── Solo actions (new character animations) ─────────────────────────────────
+const SOLO_ACTIONS: { anim: CharacterAnimation; label: string; emoji: string; ms: number; key?: string }[] = [
+  { anim: "jump", label: "Lompat", emoji: "🤸", ms: 950, key: "Spasi" },
+  { anim: "wave", label: "Lambai", emoji: "👋", ms: 2300, key: "Q" },
+  { anim: "dance", label: "Menari", emoji: "💃", ms: 3200 },
+  { anim: "happy", label: "Senang", emoji: "😄", ms: 1700, key: "H" },
+  { anim: "sad", label: "Sedih", emoji: "😢", ms: 2700, key: "J" },
+  { anim: "sleep", label: "Tidur", emoji: "😴", ms: 3600, key: "Z" },
+  { anim: "interact", label: "Interaksi", emoji: "✨", ms: 1500, key: "E" },
+];
+
+export function ActionPanel({ onAction, onClose }: { onAction: (anim: CharacterAnimation, ms: number) => void; onClose: () => void }) {
+  return (
+    <div className="side-panel side-left" style={{ bottom: "auto", maxHeight: "60vh" }}>
+      <div className="side-head">
+        <span>🎭 Aksi & Gerakan</span>
+        <button className="btn btn-ghost btn-icon btn-xs" onClick={onClose} aria-label="Tutup aksi"><X size={16} /></button>
+      </div>
+      <div className="side-body">
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0.5rem" }}>
+          {SOLO_ACTIONS.map((a) => (
+            <button
+              key={a.anim}
+              className="btn btn-soft"
+              style={{ justifyContent: "flex-start", gap: "0.5rem", padding: "0.55rem 0.7rem" }}
+              onClick={() => onAction(a.anim, a.ms)}
+              title={a.key ? `${a.label} (tombol ${a.key})` : a.label}
+            >
+              <span style={{ fontSize: "1.2rem" }}>{a.emoji}</span>
+              <span style={{ flex: 1, textAlign: "left" }}>{a.label}</span>
+              {a.key ? <span className="tiny muted">{a.key}</span> : null}
+            </button>
+          ))}
+        </div>
+        <div className="tiny muted mt-2">
+          Gerakan juga bisa dipicu lewat keyboard saat bermain: Spasi lompat, Q lambai, E interaksi, H senang, J sedih, Z tidur. Aksi terlihat oleh pasangan secara real-time.
+        </div>
       </div>
     </div>
   );

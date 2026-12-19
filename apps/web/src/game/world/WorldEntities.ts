@@ -15,6 +15,10 @@ export interface LocalPose {
   z: number;
   rot: number;
   anim: CharacterAnimation;
+  /** Ground speed (world units/s) driving stride phase so feet don't slide. */
+  speed?: number;
+  /** Turn rate (rad/s) for lean and hair sway. */
+  turn?: number;
 }
 
 export interface EntityContext {
@@ -49,6 +53,8 @@ interface PlayerEnt {
   trot: number;
   tanim: CharacterAnimation;
   faceDir: number;
+  speed: number;
+  turn: number;
 }
 
 interface PetEnt {
@@ -407,7 +413,7 @@ export class EntityManager {
     root.position.set(keep.tx, 0, keep.tz);
     root.rotation.y = keep.trot;
     this.scene.add(root);
-    return { userId, local, root, rig, sig: `${p.lookJson}|${p.equipmentJson}|${p.name}`, tx: keep.tx, tz: keep.tz, trot: keep.trot, tanim: keep.tanim, faceDir: keep.trot };
+    return { userId, local, root, rig, sig: `${p.lookJson}|${p.equipmentJson}|${p.name}`, tx: keep.tx, tz: keep.tz, trot: keep.trot, tanim: keep.tanim, faceDir: keep.trot, speed: 0, turn: 0 };
   }
 
   private removePlayer(userId: string): void {
@@ -475,7 +481,7 @@ export class EntityManager {
         localEnt.root.visible = local.visible;
         localEnt.root.position.set(local.x, 0, local.z);
         localEnt.root.rotation.y = local.rot;
-        localEnt.rig.update(local.anim, time, dt);
+        localEnt.rig.update(local.anim, time, dt, local.speed ?? 0, local.turn ?? 0);
       } else {
         localEnt.root.visible = false;
       }
@@ -486,11 +492,21 @@ export class EntityManager {
     for (const [uid, ent] of this.players) {
       if (uid === "__local__") continue;
       const k = 1 - Math.exp(-dt * 11);
-      ent.root.position.x += (ent.tx - ent.root.position.x) * k;
-      ent.root.position.z += (ent.tz - ent.root.position.z) * k;
+      const px = ent.root.position.x;
+      const pz = ent.root.position.z;
+      const prot = ent.root.rotation.y;
+      ent.root.position.x += (ent.tx - px) * k;
+      ent.root.position.z += (ent.tz - pz) * k;
       ent.root.position.y = 0;
-      ent.root.rotation.y = lerpAngle(ent.root.rotation.y, ent.trot, kRot);
-      ent.rig.update(ent.tanim, time, dt);
+      ent.root.rotation.y = lerpAngle(prot, ent.trot, kRot);
+      const safeDt = Math.max(0.001, dt);
+      let dr = ent.root.rotation.y - prot;
+      while (dr > Math.PI) dr -= Math.PI * 2;
+      while (dr < -Math.PI) dr += Math.PI * 2;
+      const ks = 1 - Math.exp(-dt * 9);
+      ent.speed += (Math.hypot(ent.root.position.x - px, ent.root.position.z - pz) / safeDt - ent.speed) * ks;
+      ent.turn += (dr / safeDt - ent.turn) * ks;
+      ent.rig.update(ent.tanim, time, dt, ent.speed, ent.turn);
     }
 
     // Pets

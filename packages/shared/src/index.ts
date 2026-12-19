@@ -85,6 +85,9 @@ export const CHARACTER_OPTIONS = {
     { value: "dress", label: "Dress" },
     { value: "cardigan", label: "Cardigan" },
     { value: "overalls", label: "Overall" },
+    { value: "pajamas", label: "Piyama" },
+    { value: "summer", label: "Musim Panas" },
+    { value: "seasonal", label: "Musim Dingin" },
   ] as { value: TopStyle; label: string }[],
   bottomStyle: [
     { value: "pants", label: "Celana Panjang" },

@@ -17,11 +17,16 @@ import {
   sph,
   torus,
 } from "../utils";
+import { createWorldDecor } from "./WorldDecor";
+import type { GraphicsQuality } from "../quality";
 
 export interface EnvironmentHandle {
   group: THREE.Group;
+  /** Tall exterior wall boxes so the orbit camera never passes through them. */
+  cameraColliders: THREE.Box3[];
   applyWorld: (world: WorldConfig | null) => void;
   updateGarden: (plots: GardenPlot[]) => void;
+  setQuality: (quality: GraphicsQuality) => void;
   update: (dt: number, time: number) => void;
   dispose: () => void;
 }
@@ -104,7 +109,8 @@ function starTexture(): THREE.Texture {
   return t;
 }
 
-export function createEnvironment(scene: THREE.Scene, opts: { highQuality: boolean }): EnvironmentHandle {
+export function createEnvironment(scene: THREE.Scene, opts: { highQuality?: boolean; quality?: GraphicsQuality }): EnvironmentHandle {
+  let quality: GraphicsQuality = opts.quality ?? (opts.highQuality === false ? "low" : "high");
   const group = new THREE.Group();
   group.name = "world-environment";
   scene.add(group);
@@ -299,15 +305,7 @@ export function createEnvironment(scene: THREE.Scene, opts: { highQuality: boole
   // steps
   group.add(at(rbox(2.0, 0.1, 0.42, 0.04, "#EBD8C2"), 0, 0.05, 6.45));
   group.add(at(rbox(2.2, 0.08, 0.42, 0.04, "#E3CDB5"), 0, 0.03, 6.86));
-  // steps to garden stones
-  const stonePts: [number, number][] = [[0, 7.5], [0.35, 8.3], [-0.15, 9.1], [0.25, 9.9], [-0.1, 10.7]];
-  for (const [sx, sz] of stonePts) {
-    group.add(at(cyl(0.42, 0.46, 0.06, "#EDE3D8", { seg: 14 }), sx, 0.025, sz));
-  }
-  // stepping-stone path to the pond
-  for (let i = 0; i < 5; i++) {
-    group.add(at(cyl(0.36, 0.4, 0.06, i % 2 ? "#E9DFD3" : "#F1E8DD", { seg: 12 }), 6 + i * 1.25, 0.025, 9.6 + i * 0.38));
-  }
+  // (curved stepping-stone paths from the balcony steps are built by WorldDecor)
 
   // ── Picket fence around the garden ────────────────────────────────────────
   const fencePickMat = ownMat(WHITE, { rough: 0.85 });
@@ -598,6 +596,15 @@ export function createEnvironment(scene: THREE.Scene, opts: { highQuality: boole
   sunHalo.position.copy(sun.position);
   sunHalo.lookAt(0, 2, 6);
   group.add(sunHalo);
+  const moonMat = new THREE.MeshBasicMaterial({ color: "#EEF2FF", transparent: true, opacity: 0.95, fog: false });
+  moonMat.userData.own = true;
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(2.1, 18, 14), moonMat);
+  moon.position.set(15, 27, -37);
+  moon.visible = false;
+  const moonHalo = new THREE.Mesh(new THREE.RingGeometry(2.5, 4.3, 26), new THREE.MeshBasicMaterial({ color: "#DCE4FF", transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+  moonHalo.position.set(0, 0, 0.6);
+  moon.add(moonHalo);
+  group.add(moon);
 
   const PETAL_COUNT = 150;
   const petalGeo = new THREE.BufferGeometry();
@@ -652,87 +659,197 @@ export function createEnvironment(scene: THREE.Scene, opts: { highQuality: boole
   sunLight.position.set(15, 26, 16);
   sunLight.target.position.set(0, 0, 3);
   group.add(sunLight.target);
-  sunLight.castShadow = opts.highQuality;
-  if (opts.highQuality) {
-    sunLight.shadow.mapSize.set(1024, 1024);
-    sunLight.shadow.camera.left = -24;
-    sunLight.shadow.camera.right = 24;
-    sunLight.shadow.camera.top = 24;
-    sunLight.shadow.camera.bottom = -24;
-    sunLight.shadow.camera.near = 2;
-    sunLight.shadow.camera.far = 80;
-    sunLight.shadow.bias = -0.0006;
-    sunLight.shadow.normalBias = 0.04;
-  }
+  sunLight.shadow.mapSize.set(quality === "high" ? 2048 : 1024, quality === "high" ? 2048 : 1024);
+  sunLight.shadow.camera.left = -24;
+  sunLight.shadow.camera.right = 24;
+  sunLight.shadow.camera.top = 24;
+  sunLight.shadow.camera.bottom = -24;
+  sunLight.shadow.camera.near = 2;
+  sunLight.shadow.camera.far = 80;
+  sunLight.shadow.bias = -0.0006;
+  sunLight.shadow.normalBias = 0.04;
+  sunLight.castShadow = quality !== "low";
   group.add(sunLight);
   // soft pink fill from the opposite side so shadows stay pastel
   const fill = new THREE.DirectionalLight("#F8DCE8", 0.55);
   fill.position.set(-14, 12, -10);
   group.add(fill);
 
-  // ── Theme / weather ───────────────────────────────────────────────────────
-  let weather: WorldConfig["weather"] = "petals";
+  // ── Handcrafted decor (WorldDecor.ts): paths, gazebo, flora, interiors ────
+  const decor = createWorldDecor(group, { quality });
+  const cameraColliders: THREE.Box3[] = [
+    new THREE.Box3(new THREE.Vector3(-16.35, 0, -9.4), new THREE.Vector3(18.85, 3.1, -8.72)),
+    new THREE.Box3(new THREE.Vector3(-16.45, 0, -9.2), new THREE.Vector3(-15.72, 2.92, 0.86)),
+    new THREE.Box3(new THREE.Vector3(18.22, 0, -9.2), new THREE.Vector3(18.95, 2.92, 0.86)),
+  ];
 
+  // ── Theme / weather / day-night cycle ─────────────────────────────────────
+  let weather: WorldConfig["weather"] = "petals";
+  let currentWorld: WorldConfig | null = null;
+  let worldTheme = WORLD_THEMES[0];
+  let gardenStyle: string = "classic";
+  let snapAtmo = true;
   const themeOf = (world: WorldConfig | null) => WORLD_THEMES.find((t) => t.value === (world?.theme ?? "sakura")) ?? WORLD_THEMES[0];
+  const skyColor = new THREE.Color("#FBE3EC");
+  scene.background = skyColor;
+  const fog = new THREE.Fog("#FBE3EC", 42, 92);
+  scene.fog = fog;
+  const CYCLE_SECONDS = 360;
+  let dayAmt = 1;
+  let duskAmt = 0;
+  let nightAmt = 0;
+  const tmpC = new THREE.Color();
+  const cHemi = new THREE.Color();
+  const cSun = new THREE.Color();
+  const cCloud = new THREE.Color();
+  const cWater = new THREE.Color();
+  const smoothStep = (v: number) => {
+    const c = Math.max(0, Math.min(1, v));
+    return c * c * (3 - 2 * c);
+  };
 
   const applyWorld = (world: WorldConfig | null) => {
-    const theme = themeOf(world);
-    const w = weather = world?.weather ?? "sunny";
-    const night = w === "stars";
-    const sky = night ? mix(theme.sky, [34, 30, 74], 0.72) : w === "cloudy" ? mix(theme.sky, [214, 220, 232], 0.35) : theme.sky;
-    scene.background = new THREE.Color(sky);
-    scene.fog = new THREE.Fog(sky, 42, 92);
-
-    // grass & garden style
-    const style = world?.gardenStyle ?? "classic";
-    const grass = night
-      ? mix(theme.grass, [40, 60, 70], 0.55)
-      : style === "wild"
-        ? mix(theme.grass, [110, 170, 125], 0.25)
-        : style === "zen"
-          ? mix(theme.grass, [226, 220, 190], 0.3)
-          : theme.grass;
-    grassMat.color.set(grass);
-    lawnMat.color.set(night ? mix(theme.grass, [80, 110, 110], 0.25) : lighten(grass, 0.12));
-
-    // house colors
-    const wall = world?.wallColor || DEFAULT_WALL;
-    const floor = world?.floorColor || DEFAULT_FLOOR;
-    wallMat.color.set(night ? mix(wall, [120, 120, 170], 0.25) : wall);
-    trimMat.color.set(night ? "#E6E2F2" : lighten(wall, 0.55));
-    accentMat.color.set(theme.accent);
-    for (const f of floors) {
-      const base = ZONE_FLOOR_COLOR[f.zone] || floor;
-      const mixed = mix(base, hexToRgb(floor), 0.35);
-      floorMats[f.zone].color.set(night ? mix(mixed, [110, 105, 150], 0.3) : mixed);
-    }
-
-    // light & weather visibility
-    hemi.color.set(night ? "#8E96D8" : lighten(theme.sky, 0.25));
-    hemi.groundColor.set(night ? "#3E4660" : grass);
-    hemi.intensity = night ? 0.82 : w === "cloudy" ? 1.2 : 1.35;
-    ambient.intensity = night ? 0.22 : 0.28;
-    sunLight.intensity = night ? 0.75 : w === "cloudy" ? 1.55 : 2.2;
-    sunLight.color.set(night ? "#BFD0FF" : "#FFF3DF");
-    fill.intensity = night ? 0.25 : 0.55;
-    fill.color.set(night ? "#8E96D8" : theme.accent);
-    sunMat.color.set(night ? "#BFD0FF" : w === "cloudy" ? "#FFE9D6" : "#FFF3D0");
-    sun.visible = !night;
-    sunHalo.visible = !night;
-    sunMat.opacity = w === "cloudy" ? 0.55 : 0.95;
-    cloudMat.color.set(night ? "#6B70A8" : w === "cloudy" ? "#F1F2F8" : "#FFFFFF");
-    cloudMat.opacity = night ? 0.55 : 0.92;
-    petals.visible = w === "petals";
-    stars.visible = night;
-    waterMat.color.set(night ? "#5E86B8" : "#93D3EC");
-    waterMat.emissive.set(night ? "#3C5C9A" : "#7CC8E8");
+    currentWorld = world;
+    weather = world?.weather ?? "sunny";
+    worldTheme = themeOf(world);
+    gardenStyle = world?.gardenStyle ?? "classic";
+    snapAtmo = true;
   };
+
+  const configuredShadow = () => {
+    sunLight.castShadow = quality !== "low";
+    const size = quality === "high" ? 2048 : 1024;
+    if (sunLight.shadow.mapSize.x !== size) {
+      sunLight.shadow.mapSize.set(size, size);
+      sunLight.shadow.map?.dispose();
+      sunLight.shadow.map = null;
+    }
+    sunLight.shadow.needsUpdate = true;
+  };
+  configuredShadow();
+
+  const applyParticlesQuality = () => {
+    const pf = quality === "low" ? 0.36 : quality === "medium" ? 0.66 : 1;
+    petalGeo.setDrawRange(0, Math.max(24, Math.floor(PETAL_COUNT * pf)));
+    starGeo.setDrawRange(0, Math.max(80, Math.floor(STAR_COUNT * pf)));
+  };
+  applyParticlesQuality();
+  const cloudCap = () => (quality === "low" ? 3 : quality === "medium" ? 5 : clouds.length);
 
   const tmp = new THREE.Vector3();
 
   const update = (dt: number, time: number) => {
-    // clouds drift
-    const cloudCount = weather === "cloudy" ? clouds.length : weather === "stars" ? 3 : 4;
+    // 1. celestial targets (auto day-night cycle; "stars" weather locks to night)
+    const phase = ((((time + 0.14 * CYCLE_SECONDS) % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS) / CYCLE_SECONDS;
+    let td = 1, tk = 0, tn = 0;
+    if (weather === "stars") {
+      td = 0; tk = 0.08; tn = 1;
+    } else if (phase < 0.56) {
+      td = 1;
+    } else if (phase < 0.69) {
+      const u = (phase - 0.56) / 0.13;
+      td = 1 - smoothStep((u - 0.3) / 0.7);
+      tk = Math.sin(u * Math.PI);
+      tn = smoothStep((u - 0.35) / 0.65);
+    } else if (phase < 0.92) {
+      tn = 1;
+    } else {
+      const u = (phase - 0.92) / 0.08;
+      tn = 1 - smoothStep(u / 0.8);
+      tk = Math.sin(Math.min(1, u) * Math.PI) * 0.8;
+      td = smoothStep((u - 0.3) / 0.7);
+    }
+    const k = snapAtmo ? 1 : 1 - Math.exp(-dt * 1.4);
+    dayAmt += (td - dayAmt) * k;
+    duskAmt += (tk - duskAmt) * k;
+    nightAmt += (tn - nightAmt) * k;
+    snapAtmo = false;
+    const ws = Math.max(0.0001, dayAmt + duskAmt + nightAmt);
+    const wD = dayAmt / ws, wK = duskAmt / ws, wN = nightAmt / ws;
+    const B = (a: number, b: number, c: number) => a * wD + b * wK + c * wN;
+
+    // 2. atmosphere colors
+    const theme = worldTheme;
+    const w = weather;
+    const skyDay = w === "cloudy" ? mix(theme.sky, [214, 220, 232], 0.35) : theme.sky;
+    skyColor
+      .set(skyDay)
+      .lerp(tmpC.set(mix(theme.sky, [30, 28, 72], 0.82)), Math.min(1, nightAmt))
+      .lerp(tmpC.set(mix(skyDay, [255, 150, 116], 0.6)), Math.min(1, duskAmt) * 0.85);
+    fog.color.copy(skyColor);
+    fog.near = 42 - nightAmt * 8;
+    fog.far = 92 - nightAmt * 16;
+
+    const baseGrass = gardenStyle === "wild" ? mix(theme.grass, [110, 170, 125], 0.25) : gardenStyle === "zen" ? mix(theme.grass, [226, 220, 190], 0.3) : theme.grass;
+    grassMat.color
+      .set(baseGrass)
+      .lerp(tmpC.set(mix(baseGrass, [226, 150, 110], 0.32)), Math.min(1, duskAmt) * 0.5)
+      .lerp(tmpC.set(mix(theme.grass, [40, 60, 70], 0.55)), Math.min(1, nightAmt));
+    lawnMat.color.set(lighten(baseGrass, 0.12)).lerp(tmpC.set(mix(theme.grass, [80, 110, 110], 0.25)), Math.min(1, nightAmt));
+
+    const wall = currentWorld?.wallColor || DEFAULT_WALL;
+    const floor = currentWorld?.floorColor || DEFAULT_FLOOR;
+    wallMat.color
+      .set(wall)
+      .lerp(tmpC.set(mix(wall, [255, 190, 160], 0.3)), Math.min(1, duskAmt) * 0.5)
+      .lerp(tmpC.set(mix(wall, [120, 120, 170], 0.3)), Math.min(1, nightAmt) * 0.9);
+    trimMat.color.set(lighten(wall, 0.55)).lerp(tmpC.set("#E6E2F2"), Math.min(1, nightAmt) * 0.9);
+    accentMat.color.set(theme.accent);
+    for (const f of floors) {
+      const base = ZONE_FLOOR_COLOR[f.zone] || floor;
+      const mixed = mix(base, hexToRgb(floor), 0.35);
+      floorMats[f.zone].color
+        .set(mixed)
+        .lerp(tmpC.set(mix(mixed, [255, 208, 178], 0.25)), Math.min(1, duskAmt) * 0.5)
+        .lerp(tmpC.set(mix(mixed, [110, 105, 150], 0.3)), Math.min(1, nightAmt) * 0.9);
+    }
+
+    // 3. lights
+    const cloudDim = w === "cloudy" ? 1 - wD * 0.16 : 1;
+    hemi.color
+      .set(lighten(theme.sky, 0.25))
+      .lerp(tmpC.set("#FFC099"), Math.min(1, duskAmt) * 0.55)
+      .lerp(tmpC.set("#8E96D8"), Math.min(1, nightAmt) * 0.92);
+    hemi.groundColor.set(baseGrass).lerp(tmpC.set("#3E4660"), Math.min(1, nightAmt) * 0.9);
+    hemi.intensity = B(1.35, 1.0, 0.74) * cloudDim;
+    ambient.intensity = B(0.28, 0.24, 0.2);
+    fill.intensity = B(0.55, 0.75, 0.3) * cloudDim;
+    fill.color.set(theme.accent).lerp(tmpC.set("#FFB38A"), Math.min(1, duskAmt) * 0.7).lerp(tmpC.set("#8E96D8"), Math.min(1, nightAmt) * 0.9);
+
+    let orbitT: number;
+    if (w === "stars") orbitT = 1;
+    else if (phase < 0.69) orbitT = Math.max(0, phase) / 0.69;
+    else if (phase < 0.92) orbitT = 1;
+    else orbitT = 0;
+    const ob = orbitT * Math.PI;
+    const sunO = Math.sin(ob);
+    const bx = Math.cos(ob) * 26;
+    const by = 8 + 24 * sunO;
+    const bz = 13 - 4 * sunO;
+    sunLight.position.set(bx * (1 - wN) - 14 * wN, by * (1 - wN) + 26 * wN, bz * (1 - wN) + 12 * wN);
+    cSun
+      .set("#FFF3DF")
+      .lerp(tmpC.set("#FFAE76"), Math.min(1, duskAmt + (wD > 0.5 && w !== "stars" ? (1 - sunO) * 0.35 : 0)) * 0.85)
+      .lerp(tmpC.set("#B4C8FF"), Math.min(1, nightAmt) * 0.94);
+    sunLight.color.copy(cSun);
+    sunLight.intensity = B(2.2, 1.7, 0.62) * cloudDim;
+
+    // 4. sky dressing: sun, moon, clouds, petals, stars
+    sun.position.set(Math.cos(ob) * 30, 5 + 31 * sunO, -36);
+    sunHalo.position.copy(sun.position);
+    const sunVis = wN < 0.86 && w !== "stars";
+    sun.visible = sunVis;
+    sunHalo.visible = sunVis;
+    sunMat.color.set("#FFF3D0").lerp(tmpC.set("#FF9E6E"), Math.max(0, 1 - sunO) * 0.8);
+    sunMat.opacity = (w === "cloudy" ? 0.55 : 0.95) * (1 - wN * 0.6);
+    (sunHalo.material as THREE.MeshBasicMaterial).opacity = 0.28 * Math.max(0, 1 - wN);
+    moon.visible = wN > 0.2;
+    moonMat.opacity = Math.min(1, wN) * 0.95;
+    moon.position.set(15 + Math.sin(time * 0.01) * 0.6, 27, -37);
+    cCloud.set(w === "cloudy" ? "#F1F2F8" : "#FFFFFF").lerp(tmpC.set("#FFC9B6"), Math.min(1, duskAmt) * 0.75).lerp(tmpC.set("#5E66A2"), Math.min(1, nightAmt) * 0.92);
+    cloudMat.color.copy(cCloud);
+    cloudMat.opacity = 0.92 - Math.min(1, nightAmt) * 0.34 - (w === "cloudy" ? 0.04 : 0);
+    const cloudCount = Math.min(cloudCap(), w === "cloudy" ? clouds.length : w === "stars" ? 3 : 4);
     for (let i = 0; i < clouds.length; i++) {
       const c = clouds[i];
       c.g.visible = i < cloudCount;
@@ -742,43 +859,49 @@ export function createEnvironment(scene: THREE.Scene, opts: { highQuality: boole
       c.g.position.x = x;
       c.g.position.y = c.y + Math.sin(time * 0.25 + i) * 0.3;
     }
+    petals.visible = w === "petals";
+    starMat.opacity = Math.min(1, Math.max(0, nightAmt * 1.05)) * (0.78 + Math.sin(time * 1.7) * 0.16);
+    stars.visible = nightAmt > 0.1;
+    if (stars.visible) stars.rotation.y = time * 0.006;
     if (petals.visible) {
+      petalMat.opacity = 0.95 - Math.min(1, nightAmt) * 0.25;
       const arr = petalGeo.attributes.position.array as Float32Array;
-      for (let i = 0; i < PETAL_COUNT; i++) {
+      const activePetals = Math.min(PETAL_COUNT, petalGeo.drawRange.count);
+      for (let i = 0; i < activePetals; i++) {
         const fall = petalSeed[i * 4];
         const ph = petalSeed[i * 4 + 1];
         let y = arr[i * 3 + 1] - fall * dt;
         if (y < 0.05) y += 13;
         arr[i * 3 + 1] = y;
         arr[i * 3] += (Math.sin(time * 0.9 + ph) * 0.55 + 0.25) * dt;
-        const zz = arr[i * 3 + 2];
-        if (zz > 19.5) arr[i * 3 + 2] = -9;
+        if (arr[i * 3 + 2] > 19.5) arr[i * 3 + 2] = -9;
         if (arr[i * 3] > 23) arr[i * 3] = -23;
       }
       petalGeo.attributes.position.needsUpdate = true;
     }
-    if (stars.visible) {
-      starMat.opacity = 0.75 + Math.sin(time * 1.7) * 0.18;
-      stars.rotation.y = time * 0.006;
-    }
-    // water shimmer
-    if (waterMat) waterMat.emissiveIntensity = 0.12 + Math.sin(time * 1.4) * 0.04;
+    cWater.set("#93D3EC").lerp(tmpC.set("#F2B2A6"), Math.min(1, duskAmt) * 0.55).lerp(tmpC.set("#5E86B8"), Math.min(1, nightAmt) * 0.9);
+    waterMat.color.copy(cWater);
+    waterMat.emissive.set("#7CC8E8").lerp(tmpC.set("#FFB287"), Math.min(1, duskAmt) * 0.4).lerp(tmpC.set("#3C5C9A"), Math.min(1, nightAmt) * 0.9);
+    waterMat.emissiveIntensity = 0.12 + Math.sin(time * 1.4) * 0.04;
     for (let i = 0; i < ripples.length; i++) {
       const r = ripples[i];
-      const k = ((time * 0.35 + i * 0.37) % 1);
-      r.scale.setScalar(0.5 + k * 3.2);
-      (r.material as THREE.MeshBasicMaterial).opacity = 0.42 * (1 - k);
+      const kk = ((time * 0.35 + i * 0.37) % 1);
+      r.scale.setScalar(0.5 + kk * 3.2);
+      (r.material as THREE.MeshBasicMaterial).opacity = 0.42 * (1 - kk);
       r.position.y = 0.1;
     }
-    for (const k of kois) {
-      k.a += k.speed * dt;
-      k.mesh.position.set(Math.cos(k.a) * k.r * 1.0 - 0.35, 0.05, Math.sin(k.a) * k.r * 0.7 - 0.15);
-      tmp.set(Math.cos(k.a + 0.1) * k.r, 0, Math.sin(k.a + 0.1) * k.r * 0.7);
-      tmp.sub(k.mesh.position);
-      // fish model points +z along its tail-to-head axis
-      k.mesh.rotation.y = Math.atan2(-tmp.x, -tmp.z) + Math.PI;
-      k.mesh.visible = true;
+    for (const kk of kois) {
+      kk.a += kk.speed * dt;
+      kk.mesh.position.set(Math.cos(kk.a) * kk.r * 1.0 - 0.35, 0.05, Math.sin(kk.a) * kk.r * 0.7 - 0.15);
+      tmp.set(Math.cos(kk.a + 0.1) * kk.r, 0, Math.sin(kk.a + 0.1) * kk.r * 0.7);
+      tmp.sub(kk.mesh.position);
+      kk.mesh.rotation.y = Math.atan2(-tmp.x, -tmp.z) + Math.PI;
+      kk.mesh.visible = true;
     }
+
+    // 5. decor lamps, fireflies, wind & pinwheel
+    decor.setNight(wN, wK);
+    decor.update(dt, time);
   };
 
   const updateGarden = (plots: GardenPlot[]) => {
@@ -786,6 +909,14 @@ export function createEnvironment(scene: THREE.Scene, opts: { highQuality: boole
       const rt = plotsRuntime[p.id];
       if (rt) rebuildCrops(rt, p);
     }
+  };
+
+  const setQuality = (q: GraphicsQuality) => {
+    if (quality === q) return;
+    quality = q;
+    configuredShadow();
+    decor.setQuality(q);
+    applyParticlesQuality();
   };
 
   const dispose = () => {
@@ -800,7 +931,7 @@ export function createEnvironment(scene: THREE.Scene, opts: { highQuality: boole
     scene.fog = null;
   };
 
-  return { group, applyWorld, updateGarden, update, dispose };
+  return { group, cameraColliders, applyWorld, updateGarden, setQuality, update, dispose };
 }
 
 /** small capsule mesh helper kept local to avoid circular imports in the environment */

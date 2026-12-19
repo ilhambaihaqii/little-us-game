@@ -6,6 +6,7 @@ import { useWorldStore } from "../../stores/worldStore";
 import { disposeTree, makeLabelSprite } from "../utils";
 import { createEnvironment, type EnvironmentHandle } from "./WorldEnvironment";
 import { EntityManager, type EntityContext, type LocalPose } from "./WorldEntities";
+import { QUALITY_EVENT, resolveGraphicsQuality, type GraphicsQuality } from "../quality";
 
 // ── Public API ───────────────────────────────────────────────────────────────
 export type SelectionKind = "partner" | "pet" | "furniture" | "gift" | "memoryObject";
@@ -36,9 +37,19 @@ const WALK_SPEED = 4.2;
 const RUN_SPEED = 6.6;
 const MOVE_INTERVAL = 66;
 const PRESETS: Record<Exclude<CameraPreset, "world">, { pitch: number; dist: number }> = {
-  follow: { pitch: 0.64, dist: 11.5 },
-  near: { pitch: 0.34, dist: 6.4 },
-  top: { pitch: 1.2, dist: 16 },
+  follow: { pitch: 0.62, dist: 10.8 },
+  near: { pitch: 0.34, dist: 5.9 },
+  top: { pitch: 1.18, dist: 15 },
+};
+const ZOOM_MIN = 3.2;
+const ZOOM_MAX = 20;
+const ACTION_KEYS: Record<string, { anim: CharacterAnimation; ms: number }> = {
+  " ": { anim: "jump", ms: 950 },
+  q: { anim: "wave", ms: 2300 },
+  e: { anim: "interact", ms: 1500 },
+  h: { anim: "happy", ms: 1700 },
+  j: { anim: "sad", ms: 2700 },
+  z: { anim: "sleep", ms: 3600 },
 };
 const WORLD_CAM_POS = new THREE.Vector3(0, 30, 35);
 const WORLD_CAM_LOOK = new THREE.Vector3(0, 0, 4.2);
@@ -76,6 +87,7 @@ export class WorldScene {
   private entities: EntityManager;
   private fx = new THREE.Group();
   private isMobile: boolean;
+  private quality: GraphicsQuality;
   private dprScale = 1;
   private resizeObs: ResizeObserver;
 
@@ -100,11 +112,20 @@ export class WorldScene {
   private joystick = { x: 0, y: 0 };
   private lastMoveSentAt = 0;
   private lastSentKey = "";
+  private actionAnim: CharacterAnimation | null = null;
+  private actionUntil = 0;
+  private lastSpeed = 0;
+  private lastTurn = 0;
 
   // Camera
   private orbitYaw = 0;
   private orbitPitch = PRESETS.follow.pitch;
   private orbitDist = PRESETS.follow.dist;
+  private orbitPitchTarget = PRESETS.follow.pitch;
+  private orbitDistTarget = PRESETS.follow.dist;
+  private camRay = new THREE.Ray();
+  private camDir = new THREE.Vector3();
+  private camHit = new THREE.Vector3();
   private camPos = new THREE.Vector3(0, 16, 20);
   private camLook = new THREE.Vector3(0, 1, 0);
   private camSnap = true;
@@ -144,12 +165,14 @@ export class WorldScene {
     this.opts = opts;
     this.container = opts.container;
     this.isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 820;
-    const highQuality = !this.isMobile && (navigator.hardwareConcurrency ?? 4) >= 4;
+    this.quality = resolveGraphicsQuality();
+    const rich = this.quality !== "low";
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: !this.isMobile, powerPreference: "high-performance", alpha: false });
+    this.renderer = new THREE.WebGLRenderer({ antialias: rich && !this.isMobile, powerPreference: "high-performance", alpha: false });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.NoToneMapping;
-    this.renderer.shadowMap.enabled = highQuality;
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.04;
+    this.renderer.shadowMap.enabled = this.quality !== "low";
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.canvas = this.renderer.domElement;
     this.canvas.style.display = "block";
@@ -163,7 +186,7 @@ export class WorldScene {
 
     this.camera = new THREE.PerspectiveCamera(46, 1, 0.1, 240);
     this.scene.add(this.fx);
-    this.env = createEnvironment(this.scene, { highQuality });
+    this.env = createEnvironment(this.scene, { quality: this.quality });
     this.env.applyWorld(null);
     this.entities = new EntityManager(this.scene);
 
@@ -198,6 +221,7 @@ export class WorldScene {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", this.onBlur);
+    window.addEventListener(QUALITY_EVENT, this.onQualityEvent);
 
     this.resizeObs = new ResizeObserver(() => this.resize());
     this.resizeObs.observe(this.container);
@@ -245,9 +269,20 @@ export class WorldScene {
   setCameraPreset(preset: CameraPreset): void {
     this.preset = preset;
     if (preset !== "world") {
-      this.orbitPitch = PRESETS[preset].pitch;
-      this.orbitDist = PRESETS[preset].dist;
+      this.orbitPitchTarget = PRESETS[preset].pitch;
+      this.orbitDistTarget = PRESETS[preset].dist;
     }
+  }
+
+  /** Trigger a solo animation (jump / wave / interact / happy / sad / sleep) and sync it as the move animation. */
+  triggerAction(anim: CharacterAnimation, ms = 1400): void {
+    if (this.mode !== "play" || !this.inputEnabled) return;
+    this.actionAnim = anim;
+    this.actionUntil = performance.now() + ms;
+  }
+
+  getQuality(): GraphicsQuality {
+    return this.quality;
   }
 
   getCameraPreset(): CameraPreset {
@@ -257,8 +292,8 @@ export class WorldScene {
   resetCamera(): void {
     this.orbitYaw = 0;
     if (this.preset !== "world") {
-      this.orbitPitch = PRESETS[this.preset].pitch;
-      this.orbitDist = PRESETS[this.preset].dist;
+      this.orbitPitchTarget = PRESETS[this.preset].pitch;
+      this.orbitDistTarget = PRESETS[this.preset].dist;
     }
   }
 
@@ -276,6 +311,7 @@ export class WorldScene {
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
     window.removeEventListener("blur", this.onBlur);
+    window.removeEventListener(QUALITY_EVENT, this.onQualityEvent);
     for (const b of this.emoteBubbles) disposeTree(b.sprite);
     this.emoteBubbles = [];
     this.entities.dispose();
@@ -349,12 +385,15 @@ export class WorldScene {
     const locked = Boolean(server.followingId) || HELD_INTERACTIONS.has(server.interaction);
     if (locked) {
       const k = 1 - Math.exp(-dt * 12);
+      this.actionAnim = null;
       this.lx += (server.x - this.lx) * k;
       this.lz += (server.z - this.lz) * k;
       this.lrot = lerpAngle(this.lrot, server.rotation, k);
       this.lanim = server.animation;
+      this.lastSpeed += (0 - this.lastSpeed) * k;
+      this.lastTurn += (0 - this.lastTurn) * k;
       this.lastSentKey = `${this.lx.toFixed(2)}|${this.lz.toFixed(2)}|${this.lanim}|server`;
-      return { x: this.lx, z: this.lz, rot: this.lrot, anim: this.lanim, visible: true };
+      return { x: this.lx, z: this.lz, rot: this.lrot, anim: this.lanim, speed: 0, turn: 0, visible: true };
     }
     if (Math.hypot(server.x - this.lx, server.z - this.lz) > 4 && now - this.lastMoveSentAt > 600) {
       this.lx = server.x;
@@ -378,6 +417,8 @@ export class WorldScene {
     const moving = len > 0.08;
     const running = moving && (this.keys.has("shift") || (canInput && joyMag > 0.86));
 
+    const prevRot = this.lrot;
+    let stepSpeed = 0;
     if (moving) {
       const mag = Math.min(1, len);
       const nx = ix / len;
@@ -390,13 +431,25 @@ export class WorldScene {
       const dx = this.fwd.x * nz - this.fwd.z * nx;
       const dz = this.fwd.z * nz + this.fwd.x * nx;
       const speed = running ? RUN_SPEED : WALK_SPEED;
+      stepSpeed = speed * mag;
+      this.actionAnim = null;
       this.lx = clamp(this.lx + dx * speed * mag * dt, -19, 19);
       this.lz = clamp(this.lz + dz * speed * mag * dt, -11, 19);
       this.lrot = lerpAngle(this.lrot, Math.atan2(dx, dz), 1 - Math.exp(-dt * 14));
       this.lanim = running ? "run" : "walk";
     } else {
-      this.lanim = server.animation === "wave" ? "wave" : "idle";
+      if (this.actionAnim && now < this.actionUntil) this.lanim = this.actionAnim;
+      else {
+        this.actionAnim = null;
+        this.lanim = server.animation === "wave" ? "wave" : "idle";
+      }
     }
+    // Ground speed drives stride phase (no sliding feet) and turn rate adds lean / hair sway.
+    this.lastSpeed += (stepSpeed - this.lastSpeed) * (1 - Math.exp(-dt * 16));
+    let dRot = this.lrot - prevRot;
+    while (dRot > Math.PI) dRot -= Math.PI * 2;
+    while (dRot < -Math.PI) dRot += Math.PI * 2;
+    this.lastTurn += (dRot / Math.max(0.001, dt) - this.lastTurn) * (1 - Math.exp(-dt * 10));
 
     // Zone callback
     const zone = zoneAt(this.lx, this.lz);
@@ -412,7 +465,7 @@ export class WorldScene {
       this.lastMoveSentAt = now;
       useWorldStore.getState().send("move", { x: this.lx, z: this.lz, rotation: this.lrot, animation: this.lanim });
     }
-    return { x: this.lx, z: this.lz, rot: this.lrot, anim: this.lanim, visible: true };
+    return { x: this.lx, z: this.lz, rot: this.lrot, anim: this.lanim, speed: this.lastSpeed, turn: this.lastTurn, visible: true };
   }
 
   // ── Emote bubbles ─────────────────────────────────────────────────────────
@@ -475,14 +528,35 @@ export class WorldScene {
     this.ringMat1.opacity = 0.82 + Math.sin(this.time * 4.2) * 0.14;
   }
 
+  /** Pull the camera in front of any tall wall between the focus point and the camera. */
+  private resolveCamera(look: THREE.Vector3, pos: THREE.Vector3): void {
+    const maxDist = pos.distanceTo(look);
+    if (maxDist < 0.01) return;
+    this.camDir.copy(pos).sub(look).divideScalar(maxDist);
+    this.camRay.set(look, this.camDir);
+    let best = maxDist;
+    for (const box of this.env.cameraColliders) {
+      if (box.containsPoint(look)) continue;
+      const hit = this.camRay.intersectBox(box, this.camHit);
+      if (hit) {
+        const d = hit.distanceTo(look);
+        if (d < best) best = d;
+      }
+    }
+    if (best < maxDist) pos.copy(look).addScaledVector(this.camDir, Math.max(1.15, best - 0.32));
+  }
+
   private updateCamera(dt: number): void {
+    const ez = 1 - Math.exp(-dt * 11);
+    this.orbitPitch += (this.orbitPitchTarget - this.orbitPitch) * ez;
+    this.orbitDist += (this.orbitDistTarget - this.orbitDist) * ez;
     let desiredPos: THREE.Vector3;
     let desiredLook: THREE.Vector3;
     if (this.preset === "world") {
       desiredPos = WORLD_CAM_POS;
       desiredLook = WORLD_CAM_LOOK;
     } else {
-      const focusY = this.preset === "near" ? 1.15 : this.preset === "top" ? 0.2 : 0.95;
+      const focusY = this.preset === "near" ? 1.18 : this.preset === "top" ? 0.25 : 1.0;
       const cp = Math.cos(this.orbitPitch);
       const sp = Math.sin(this.orbitPitch);
       desiredPos = this.tmpA.set(
@@ -491,13 +565,38 @@ export class WorldScene {
         this.lz + Math.cos(this.orbitYaw) * cp * this.orbitDist,
       );
       desiredLook = this.tmpB.set(this.lx, focusY, this.lz);
+      this.resolveCamera(desiredLook, desiredPos);
     }
     const k = this.camSnap ? 1 : 1 - Math.exp(-dt * (this.preset === "world" ? 4.5 : 7.5));
     this.camSnap = false;
     this.camPos.lerp(desiredPos, k);
     this.camLook.lerp(desiredLook, k);
+    if (this.preset !== "world") this.resolveCamera(this.camLook, this.camPos);
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.camLook);
+  }
+
+  private onQualityEvent = (e: Event): void => {
+    const q = (e as CustomEvent).detail as GraphicsQuality;
+    if (q === "low" || q === "medium" || q === "high") this.applyQuality(q);
+  };
+
+  private applyQuality(q: GraphicsQuality): void {
+    if (this.quality === q) return;
+    this.quality = q;
+    const rich = q !== "low";
+    this.renderer.shadowMap.enabled = rich;
+    this.renderer.shadowMap.needsUpdate = true;
+    this.env.setQuality(q);
+    this.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(m)) m.forEach((x) => (x.needsUpdate = true));
+      else if (m) m.needsUpdate = true;
+    });
+    this.qualityLowered = false;
+    this.lowFpsStreak = 0;
+    this.dprScale = 1;
+    this.resize();
   }
 
   // ── Picking & pointer handling ────────────────────────────────────────────
@@ -583,9 +682,9 @@ export class WorldScene {
       const mx = (pts[0].x + pts[1].x) / 2;
       const my = (pts[0].y + pts[1].y) / 2;
       if (this.preset !== "world") {
-        this.orbitDist = clamp(this.orbitDist * (this.pinch.dist / dist), 3.4, 24);
+        this.orbitDistTarget = clamp(this.orbitDistTarget * (this.pinch.dist / dist), ZOOM_MIN, ZOOM_MAX);
         this.orbitYaw -= (mx - this.pinch.x) * 0.008;
-        this.orbitPitch = clamp(this.orbitPitch + (my - this.pinch.y) * 0.005, 0.16, 1.32);
+        this.orbitPitchTarget = clamp(this.orbitPitchTarget + (my - this.pinch.y) * 0.005, 0.16, 1.32);
       }
       this.pinch = { dist, x: mx, y: my };
       return;
@@ -610,7 +709,7 @@ export class WorldScene {
       this.orbit.moved += Math.abs(dx) + Math.abs(dy);
       if (this.orbit.moved > 6 && this.preset !== "world") {
         this.orbitYaw -= dx * 0.0065;
-        this.orbitPitch = clamp(this.orbitPitch + dy * 0.0045, 0.16, 1.32);
+        this.orbitPitchTarget = clamp(this.orbitPitchTarget + dy * 0.0045, 0.16, 1.32);
       }
       return;
     }
@@ -674,7 +773,7 @@ export class WorldScene {
   private onWheel = (e: WheelEvent): void => {
     e.preventDefault();
     if (this.preset === "world") return;
-    this.orbitDist = clamp(this.orbitDist * (1 + e.deltaY * 0.0012), 3.4, 24);
+    this.orbitDistTarget = clamp(this.orbitDistTarget * (1 + e.deltaY * 0.0012), ZOOM_MIN, ZOOM_MAX);
   };
 
   private onContextMenu = (e: Event): void => {
@@ -688,6 +787,12 @@ export class WorldScene {
     if (k === "w" || k === "a" || k === "s" || k === "d" || k === "shift" || k.startsWith("arrow")) {
       if (k.startsWith("arrow")) e.preventDefault();
       this.keys.add(k === "shift" ? "shift" : k);
+      return;
+    }
+    const action = ACTION_KEYS[k];
+    if (action && !e.repeat) {
+      if (k === " ") e.preventDefault();
+      this.triggerAction(action.anim, action.ms);
     }
   };
 
@@ -708,8 +813,8 @@ export class WorldScene {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     if (w < 2 || h < 2) return;
-    const base = this.isMobile ? 1.4 : 2;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, base) * this.dprScale);
+    const cap = this.quality === "low" ? 1 : this.quality === "medium" ? (this.isMobile ? 1.25 : 1.5) : this.isMobile ? 1.4 : 2;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap) * this.dprScale);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
