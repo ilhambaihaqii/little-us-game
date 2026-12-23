@@ -6,8 +6,8 @@
 
 1. Buka aplikasi → **Landing Page** → **Mulai / Masuk**.
 2. **Daftar** akun baru (nama, email, password ≥ 8 karakter) atau **Masuk** dengan akun demo:
-   - `bunga@littleus.app` / `littleus123`
-   - `senja@littleus.app` / `littleus123`
+   - `ilham@littleus.app` / `littleus123`
+   - `biyaa@littleus.app` / `littleus123`
 3. Setelah masuk, **Dashboard** menampilkan ringkasan couple: hari bersama, koin bersama, pengingat anniversary/ulang tahun, status pasangan (online/offline), dan pintasan ke semua fitur.
 
 ### Membuat & menggabungkan dunia
@@ -181,7 +181,7 @@ Buka **Koleksi Hadiah** (`/gifts`). Hadiah adalah **hadiah nyata** yang kalian c
 
 ## 10. Tips Bermain Berdua
 
-1. Buka dunia di dua perangkat (desktop + HP di Wi-Fi yang sama) dan login sebagai Bunga & Senja.
+1. Buka dunia di dua perangkat (desktop + HP di Wi-Fi yang sama) dan login sebagai Ilham & Biyaa.
 2. Berjalan berdampingan → coba **Gandengan** atau **Ikuti aku**.
 3. Kumpulkan koin dari **Fishing** & **Garden** untuk membeli furnitur baru.
 4. Abadikan momen → jadikan **objek 3D di Memory Garden** atau **pajangan di Memory Room**.

@@ -9,8 +9,8 @@ import { DEFAULT_LOOK, FURNITURE_BY_ID } from "@little-us/shared";
 import type { CharacterLook } from "@little-us/types";
 
 export const DEMO_USERS = [
-  { email: "bunga@littleus.app", displayName: "Bunga", avatarColor: "#F4B6C8" },
-  { email: "senja@littleus.app", displayName: "Senja", avatarColor: "#C7B2EC" },
+  { email: "biyaa@littleus.app", displayName: "Biyaa", avatarColor: "#F4B6C8" },
+  { email: "ilham@littleus.app", displayName: "Ilham", avatarColor: "#C7B2EC" },
 ];
 export const DEMO_PASSWORD = "littleus123";
 export const DEMO_INVITE_CODE = "LOVE01";
@@ -125,7 +125,7 @@ export function resetAllTables(): void {
   fs.mkdirSync(config.uploadDir, { recursive: true });
 }
 
-/** Seed the demo couple "Bunga & Senja" with rich sample content. Idempotent. */
+/** Seed the demo couple "Ilham & Biyaa" with rich sample content. Idempotent. */
 export function seedDemo(): void {
   ensureDataDirs();
   initDatabase();
@@ -134,17 +134,17 @@ export function seedDemo(): void {
   if (store.getProfileWithSecretByEmail(DEMO_USERS[0].email)) return;
 
   const passwordHash = bcrypt.hashSync(DEMO_PASSWORD, 10);
-  const bunga = store.createProfile({ email: DEMO_USERS[0].email, passwordHash, displayName: DEMO_USERS[0].displayName, avatarColor: DEMO_USERS[0].avatarColor });
-  const senja = store.createProfile({ email: DEMO_USERS[1].email, passwordHash, displayName: DEMO_USERS[1].displayName, avatarColor: DEMO_USERS[1].avatarColor });
+  const biyaa = store.createProfile({ email: DEMO_USERS[0].email, passwordHash, displayName: DEMO_USERS[0].displayName, avatarColor: DEMO_USERS[0].avatarColor });
+  const ilham = store.createProfile({ email: DEMO_USERS[1].email, passwordHash, displayName: DEMO_USERS[1].displayName, avatarColor: DEMO_USERS[1].avatarColor });
 
-  const couple = store.createCouple(bunga.id, { name: "Bunga & Senja", anniversaryDate: "2024-02-14", togetherSince: "2024-02-14" });
+  const couple = store.createCouple(biyaa.id, { name: "Ilham & Biyaa", anniversaryDate: "2024-02-14", togetherSince: "2024-02-14" });
   db.prepare("UPDATE couples SET invite_code = ?, coins = ? WHERE id = ?").run(DEMO_INVITE_CODE, 940, couple.id);
-  store.joinCouple(senja.id, DEMO_INVITE_CODE);
+  store.joinCouple(ilham.id, DEMO_INVITE_CODE);
 
   // ── Characters ──
-  const bungaLook: CharacterLook = {
+  const biyaaLook: CharacterLook = {
     ...DEFAULT_LOOK,
-    name: "Bunga",
+    name: "Biyaa",
     bodyType: "petite",
     modelKind: "girl",
     skinColor: "#F9D7C0",
@@ -163,9 +163,9 @@ export function seedDemo(): void {
     coupleOutfit: true,
     coupleColor: "#F8DCE8",
   };
-  const senjaLook: CharacterLook = {
+  const ilhamLook: CharacterLook = {
     ...DEFAULT_LOOK,
-    name: "Senja",
+    name: "Ilham",
     bodyType: "tall",
     modelKind: "boy",
     skinColor: "#F0C3A5",
@@ -184,8 +184,8 @@ export function seedDemo(): void {
     coupleOutfit: true,
     coupleColor: "#E8DDF8",
   };
-  store.updateCharacter(bunga.id, couple.id, bungaLook);
-  store.updateCharacter(senja.id, couple.id, senjaLook);
+  store.updateCharacter(biyaa.id, couple.id, biyaaLook);
+  store.updateCharacter(ilham.id, couple.id, ilhamLook);
 
   // ── Extra furniture ──
   const extraFurniture: { catalogId: string; x: number; z: number; rot: number; color?: string }[] = [
@@ -230,16 +230,16 @@ export function seedDemo(): void {
       rotation: item.rot,
       color: item.color || cat.defaultColor,
       placed: true,
-      createdBy: bunga.id,
+      createdBy: biyaa.id,
     });
   }
 
   // ── Pets ──
-  const mochi = store.insertPet({ coupleId: couple.id, species: "cat", name: "Mochi", color: "#FFF0D5", accessory: "ribbon", createdBy: bunga.id, x: 2.1, z: 2.4, room: "living" });
+  const mochi = store.insertPet({ coupleId: couple.id, species: "cat", name: "Mochi", color: "#FFF0D5", accessory: "ribbon", createdBy: biyaa.id, x: 2.1, z: 2.4, room: "living" });
   store.updatePet(mochi.id, { hunger: 86, happiness: 92, cleanliness: 88, lastInteractionAt: new Date().toISOString() });
-  const biscuit = store.insertPet({ coupleId: couple.id, species: "dog", name: "Biscuit", color: "#E8C9A8", accessory: "scarf", createdBy: senja.id, x: -1.2, z: 1.2, room: "living" });
+  const biscuit = store.insertPet({ coupleId: couple.id, species: "dog", name: "Biscuit", color: "#E8C9A8", accessory: "scarf", createdBy: ilham.id, x: -1.2, z: 1.2, room: "living" });
   store.updatePet(biscuit.id, { hunger: 78, happiness: 88, cleanliness: 80, lastInteractionAt: new Date().toISOString() });
-  const snow = store.insertPet({ coupleId: couple.id, species: "rabbit", name: "Snow", color: "#FFFFFF", accessory: "flower", createdBy: bunga.id, x: 6.4, z: 9.4, room: "garden" });
+  const snow = store.insertPet({ coupleId: couple.id, species: "rabbit", name: "Snow", color: "#FFFFFF", accessory: "flower", createdBy: biyaa.id, x: 6.4, z: 9.4, room: "garden" });
   store.updatePet(snow.id, { hunger: 84, happiness: 90, cleanliness: 86, lastInteractionAt: new Date().toISOString() });
 
   // ── Memories ──
@@ -247,24 +247,24 @@ export function seedDemo(): void {
     {
       title: "Pertama Kali Bertemu",
       description: "Hari itu hujan gerimis, dan kamu meminjamkan payungmu. Sejak saat itu semuanya terasa hangat.",
-      personalMessage: "Terima kasih sudah jadi tempat pulang paling nyaman, Senja.",
+      personalMessage: "Terima kasih sudah jadi tempat pulang paling nyaman, Ilham.",
       eventDate: "2024-01-20",
-      location: "Kafe Bunga, Bandung",
+      location: "Kafe Kecil, Bandung",
       category: "kenangan",
       mood: "🥰",
       colors: ["#F8DCE8", "#E8DDF8", "#F4B6C8"] as [string, string, string],
       object: { type: "tree", zone: "garden", x: -5.6, z: 11.2, label: "Pohon Pertama Bertemu" },
     },
     {
-      title: "Senja di Pantai Parangtritis",
+      title: "Sore di Pantai Parangtritis",
       description: "Kita duduk di pasir, berbagi es kelapa, dan menonton matahari tenggelam sampai berbintang.",
-      personalMessage: "Setiap senja sekarang selalu mengingatkanku padamu.",
+      personalMessage: "Setiap matahari terbenam sekarang selalu mengingatkanku padamu.",
       eventDate: "2025-06-12",
       location: "Pantai Parangtritis, Yogyakarta",
       category: "liburan",
       mood: "🌅",
       colors: ["#FFF0D5", "#F5A9A0", "#FFD8A8"] as [string, string, string],
-      object: { type: "bench", zone: "garden", x: 4.8, z: 15.4, label: "Bangku Senja" },
+      object: { type: "bench", zone: "garden", x: 4.8, z: 15.4, label: "Bangku Pantai" },
     },
     {
       title: "Anniversary Pertama",
@@ -291,7 +291,7 @@ export function seedDemo(): void {
   ] as const;
 
   for (const m of memoriesSeed) {
-    const mem = store.createMemory(couple.id, bunga.id, {
+    const mem = store.createMemory(couple.id, biyaa.id, {
       title: m.title, description: m.description, personalMessage: m.personalMessage, eventDate: m.eventDate,
       location: m.location, category: m.category, mood: m.mood,
     });
@@ -300,8 +300,8 @@ export function seedDemo(): void {
       memoryId: mem.id, coupleId: couple.id, kind: "photo", storagePath: photo.storagePath, mimeType: "image/png",
       fileName: `${m.title.slice(0, 24)}.png`, sizeBytes: photo.sizeBytes, durationSeconds: null,
     });
-    store.addMemoryComment(mem.id, couple.id, senja.id, "Aku ingat banget momen ini. Peluk jauh ya 🤍");
-    store.toggleMemoryReaction(mem.id, couple.id, senja.id, "🥰");
+    store.addMemoryComment(mem.id, couple.id, ilham.id, "Aku ingat banget momen ini. Peluk jauh ya 🤍");
+    store.toggleMemoryReaction(mem.id, couple.id, ilham.id, "🥰");
     store.insertMemoryObject({
       coupleId: couple.id, memoryId: mem.id, objectType: m.object.type, zone: m.object.zone, x: m.object.x, y: 0, z: m.object.z,
       rotation: 0, scale: 1, label: m.object.label,
@@ -317,56 +317,56 @@ export function seedDemo(): void {
   }
 
   // ── Gifts ──
-  const teddy = store.createGift(couple.id, senja.id, {
+  const teddy = store.createGift(couple.id, ilham.id, {
     catalogId: "teddy",
     name: "Our First Teddy Bear",
     givenDate: "2026-12-18",
-    giverId: senja.id,
-    receiverId: bunga.id,
+    giverId: ilham.id,
+    receiverId: biyaa.id,
     message: "Untuk pelukan pertamaku setiap pagi. Semoga teddy ini selalu menemanimu saat aku belum bangun.",
     story: "Dibeli diam-diam di toko sudut jalan saat hujan turun. Aku memilih pita hati karena bentuknya seperti caramu tersenyum.",
-    customization: { color: "#F4B6C8", accessory: "Heart Ribbon", ribbonColor: "#F4B6C8", charm: "Heart", engraving: "B & S", scale: 1 },
+    customization: { color: "#F4B6C8", accessory: "Heart Ribbon", ribbonColor: "#F4B6C8", charm: "Heart", engraving: "B & I", scale: 1 },
   });
   const teddyPhoto = writeDemoPhoto(couple.id, "gift", "#F8DCE8", "#FFF0D5", "#F4B6C8");
   store.addGiftAsset({ giftId: teddy.id, coupleId: couple.id, ...teddyPhoto, mimeType: "image/png" });
-  store.addGiftPlacement({ giftId: teddy.id, coupleId: couple.id, room: "memory_room", x: 8.2, y: 0, z: 3.5, rotation: -0.4, actorId: bunga.id });
+  store.addGiftPlacement({ giftId: teddy.id, coupleId: couple.id, room: "memory_room", x: 8.2, y: 0, z: 3.5, rotation: -0.4, actorId: biyaa.id });
 
-  const bouquet = store.createGift(couple.id, senja.id, {
-    catalogId: "bouquet", name: "Buket Musim Semi", givenDate: "2026-06-01", giverId: senja.id, receiverId: bunga.id,
+  const bouquet = store.createGift(couple.id, ilham.id, {
+    catalogId: "bouquet", name: "Buket Musim Semi", givenDate: "2026-06-01", giverId: ilham.id, receiverId: biyaa.id,
     message: "Bunga tidak akan layu kalau dirawat di dunia kecil kita.", story: "Hadiah saat pertama kali kita memasak gagal dan tertawa sampai perut sakit.",
     customization: { color: "#F4B6C8", accessory: "Satin Bow", ribbonColor: "#E98FAE", charm: null, engraving: null, scale: 1 },
   });
-  store.addGiftPlacement({ giftId: bouquet.id, coupleId: couple.id, room: "memory_room", x: 12.4, y: 0, z: 1.2, rotation: 0.3, actorId: senja.id });
+  store.addGiftPlacement({ giftId: bouquet.id, coupleId: couple.id, room: "memory_room", x: 12.4, y: 0, z: 1.2, rotation: 0.3, actorId: ilham.id });
 
-  const musicBox = store.createGift(couple.id, bunga.id, {
-    catalogId: "music_box", name: "Kotak Musik Senja", givenDate: "2026-08-17", giverId: bunga.id, receiverId: senja.id,
+  const musicBox = store.createGift(couple.id, biyaa.id, {
+    catalogId: "music_box", name: "Kotak Musik Ilham", givenDate: "2026-08-17", giverId: biyaa.id, receiverId: ilham.id,
     message: "Semoga melodinya jadi pengantar tidurmu yang paling tenang.", story: "Aku merekam suaraku sendiri di dalam kotak ini, bilang kalau aku sayang kamu.",
     customization: { color: "#E8C9A8", accessory: "Heart Ribbon", ribbonColor: "#C7B2EC", charm: null, engraving: "Lagu Kita", scale: 1 },
   });
-  store.addGiftPlacement({ giftId: musicBox.id, coupleId: couple.id, room: "memory_room", x: 14.8, y: 0, z: 3.3, rotation: -0.5, actorId: bunga.id });
+  store.addGiftPlacement({ giftId: musicBox.id, coupleId: couple.id, room: "memory_room", x: 14.8, y: 0, z: 3.3, rotation: -0.5, actorId: biyaa.id });
 
-  const necklace = store.createGift(couple.id, senja.id, {
-    catalogId: "necklace", name: "Kalung Hati Pertama", givenDate: "2025-02-14", giverId: senja.id, receiverId: bunga.id,
+  const necklace = store.createGift(couple.id, ilham.id, {
+    catalogId: "necklace", name: "Kalung Hati Pertama", givenDate: "2025-02-14", giverId: ilham.id, receiverId: biyaa.id,
     message: "Liontin kecil ini menyimpan detak jantungku yang pertama kali berdebar untukmu.", story: "Hadiah anniversary pertama, dibungkus kertas kado warna pink yang kamu simpan sampai sekarang.",
     customization: { color: "#F4CE7A", accessory: "Heart Pendant", ribbonColor: "#F4B6C8", charm: null, engraving: "B", scale: 1 },
   });
-  store.equipGift(necklace.id, bunga.id);
+  store.equipGift(necklace.id, biyaa.id);
   const nPhoto = writeDemoPhoto(couple.id, "gift", "#FFF0D5", "#F8DCE8", "#F4CE7A");
   store.addGiftAsset({ giftId: necklace.id, coupleId: couple.id, ...nPhoto, mimeType: "image/png" });
 
-  const bracelet = store.createGift(couple.id, bunga.id, {
-    catalogId: "bracelet", name: "Gelang Janji", givenDate: "2025-08-17", giverId: bunga.id, receiverId: senja.id,
+  const bracelet = store.createGift(couple.id, biyaa.id, {
+    catalogId: "bracelet", name: "Gelang Janji", givenDate: "2025-08-17", giverId: biyaa.id, receiverId: ilham.id,
     message: "Setiap maniknya mewakili satu janji kecil yang aku pegang.", story: "Kita membuatnya sendiri di workshop kerajinan saat hujan deras di luar.",
-    customization: { color: "#C7B2EC", accessory: "Heart Charm", ribbonColor: "#E8DDF8", charm: null, engraving: "S", scale: 1 },
+    customization: { color: "#C7B2EC", accessory: "Heart Charm", ribbonColor: "#E8DDF8", charm: null, engraving: "I", scale: 1 },
   });
-  store.equipGift(bracelet.id, senja.id);
+  store.equipGift(bracelet.id, ilham.id);
 
-  const letter = store.createGift(couple.id, bunga.id, {
-    catalogId: "letter", name: "Surat Cinta Pertama", givenDate: "2024-02-14", giverId: bunga.id, receiverId: senja.id,
+  const letter = store.createGift(couple.id, biyaa.id, {
+    catalogId: "letter", name: "Surat Cinta Pertama", givenDate: "2024-02-14", giverId: biyaa.id, receiverId: ilham.id,
     message: "Terima kasih sudah menjadi alasan aku tersenyum setiap pagi.", story: "Surat pertama yang aku tulis dengan tangan gemetar, lalu aku selipkan di tas kerjamu.",
     customization: { color: "#FFF0D5", accessory: "Heart Seal", ribbonColor: "#E98FAE", charm: null, engraving: null, scale: 1 },
   });
-  store.addGiftPlacement({ giftId: letter.id, coupleId: couple.id, room: "memory_room", x: 6.4, y: 0, z: 1.0, rotation: 0.5, actorId: senja.id });
+  store.addGiftPlacement({ giftId: letter.id, coupleId: couple.id, room: "memory_room", x: 6.4, y: 0, z: 1.0, rotation: 0.5, actorId: ilham.id });
 
   // ── Inventory samples ──
   store.addInventory(couple.id, "fish", "lele", 2);
@@ -378,10 +378,51 @@ export function seedDemo(): void {
   store.addInventory(couple.id, "pet_treat", "treat", 4);
 }
 
+/**
+ * Rename the legacy demo couple "Bunga & Senja" to "Biyaa & Ilham" in existing
+ * databases (accounts, couple, characters, and sample texts). Idempotent.
+ */
+export function migrateLegacyDemoAccounts(): void {
+  const oldBiyaa = store.getProfileWithSecretByEmail("bunga@littleus.app");
+  const oldIlham = store.getProfileWithSecretByEmail("senja@littleus.app");
+  if (!oldBiyaa && !oldIlham) return;
+
+  if (oldBiyaa && !store.getProfileWithSecretByEmail("biyaa@littleus.app")) {
+    db.prepare("UPDATE profiles SET email = ?, display_name = ? WHERE id = ?").run("biyaa@littleus.app", "Biyaa", oldBiyaa.id);
+    db.prepare("UPDATE characters SET name = ? WHERE user_id = ? AND name = ?").run("Biyaa", oldBiyaa.id, "Bunga");
+  }
+  if (oldIlham && !store.getProfileWithSecretByEmail("ilham@littleus.app")) {
+    db.prepare("UPDATE profiles SET email = ?, display_name = ? WHERE id = ?").run("ilham@littleus.app", "Ilham", oldIlham.id);
+    db.prepare("UPDATE characters SET name = ? WHERE user_id = ? AND name = ?").run("Ilham", oldIlham.id, "Senja");
+  }
+
+  const demoCouple = db.prepare("SELECT id FROM couples WHERE invite_code = ?").get(DEMO_INVITE_CODE) as { id: string } | undefined;
+  if (!demoCouple) return;
+  const coupleId = demoCouple.id;
+  db.prepare("UPDATE couples SET name = ? WHERE id = ? AND name = ?").run("Ilham & Biyaa", coupleId, "Bunga & Senja");
+  db.prepare("UPDATE memories SET personal_message = ? WHERE couple_id = ? AND personal_message = ?").run(
+    "Terima kasih sudah jadi tempat pulang paling nyaman, Ilham.",
+    coupleId,
+    "Terima kasih sudah jadi tempat pulang paling nyaman, Senja.",
+  );
+  db.prepare("UPDATE memories SET title = ?, personal_message = ? WHERE couple_id = ? AND title = ?").run(
+    "Sore di Pantai Parangtritis",
+    "Setiap matahari terbenam sekarang selalu mengingatkanku padamu.",
+    coupleId,
+    "Senja di Pantai Parangtritis",
+  );
+  db.prepare("UPDATE memories SET location = ? WHERE couple_id = ? AND location = ?").run("Kafe Kecil, Bandung", coupleId, "Kafe Bunga, Bandung");
+  db.prepare("UPDATE memory_objects SET label = ? WHERE couple_id = ? AND label = ?").run("Bangku Pantai", coupleId, "Bangku Senja");
+  db.prepare("UPDATE gifts SET name = ? WHERE couple_id = ? AND name = ?").run("Kotak Musik Ilham", coupleId, "Kotak Musik Senja");
+  db.prepare("UPDATE gift_customizations SET engraving = 'B & I' WHERE engraving = 'B & S' AND gift_id IN (SELECT id FROM gifts WHERE couple_id = ?)").run(coupleId);
+  db.prepare("UPDATE gift_customizations SET engraving = 'I' WHERE engraving = 'S' AND gift_id IN (SELECT id FROM gifts WHERE couple_id = ?)").run(coupleId);
+}
+
 /** Called by the server on boot. */
 export function seedOnBoot(): void {
   ensureDataDirs();
   initDatabase();
+  migrateLegacyDemoAccounts();
   store.seedGiftCatalog();
   if (config.seedDemo) seedDemo();
 }
@@ -399,6 +440,7 @@ const isDirectRun = (() => {
 if (isDirectRun) {
   ensureDataDirs();
   initDatabase();
+  migrateLegacyDemoAccounts();
   if (process.argv.includes("--reset")) {
     resetAllTables();
     console.log("🧹 Semua tabel sudah dikosongkan.");
@@ -407,6 +449,6 @@ if (isDirectRun) {
   seedDemo();
   const count = db.prepare("SELECT COUNT(*) AS n FROM profiles").get() as any;
   console.log(`✨ Seed selesai. ${count.n} akun tersedia.`);
-  console.log("   Demo login: bunga@littleus.app / senja@littleus.app — sandi: littleus123");
+  console.log("   Demo login: ilham@littleus.app / biyaa@littleus.app — sandi: littleus123");
   console.log(`   Kode undangan demo: ${DEMO_INVITE_CODE}`);
 }

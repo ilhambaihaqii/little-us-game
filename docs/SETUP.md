@@ -94,11 +94,11 @@ SEED_DEMO=false
 
 Saat boot pertama (database kosong) dan `SEED_DEMO` tidak `false`, server membuat:
 
-- Akun **Bunga** (`bunga@littleus.app` / `littleus123`) dan **Senja** (`senja@littleus.app` / `littleus123`).
-- Dunia **"Bunga & Senja"**, kode undangan **`LOVE01`**, 940 koin bersama, karakter dengan couple outfit, furnitur awal terpasang di seluruh ruangan.
+- Akun **Ilham** (`ilham@littleus.app` / `littleus123`) dan **Biyaa** (`biyaa@littleus.app` / `littleus123`).
+- Dunia **"Ilham & Biyaa"**, kode undangan **`LOVE01`**, 940 koin bersama, karakter dengan couple outfit, furnitur awal terpasang di seluruh ruangan.
 - 3 hewan: **Mochi** (kucing), **Biscuit** (anjing), **Snow** (kelinci).
 - 4 kenangan dengan foto contoh (PNG dibuat prosedural), komentar, reaksi, serta objek 3D di Memory Garden dan Memory Room.
-- Koleksi hadiah berisi antara lain **"Our First Teddy Bear"** (2026-12-18, model Teddy Bear, warna Soft Pink, pita Heart Ribbon) yang sudah dipajang di Gift Display Room, kalung yang dipakai Bunga, dan gelang yang dipakai Senja.
+- Koleksi hadiah berisi antara lain **"Our First Teddy Bear"** (2026-12-18, model Teddy Bear, warna Soft Pink, pita Heart Ribbon) yang sudah dipajang di Gift Display Room, kalung yang dipakai Biyaa, dan gelang yang dipakai Ilham.
 
 ```powershell
 npm run seed      # memastikan data demo ada (idempoten, tidak menghapus data lain)
@@ -118,7 +118,7 @@ Untuk start bersih tanpa akun demo: set `SEED_DEMO=false` lalu `npm run reset` (
    ```
 4. Buka `http://192.168.1.12:2567` di Chrome Android (atau perangkat kedua).
 5. Jika tidak bisa dibuka, izinkan Node.js melewati Windows Firewall untuk jaringan *Private* (Windows akan menampilkan dialog saat pertama kali server dijalankan) atau tambahkan aturan inbound TCP port 2567.
-6. Login sebagai akun berbeda di tiap perangkat (mis. Bunga di desktop, Senja di HP) — atau daftar akun baru dan gabung dengan kode undangan.
+6. Login sebagai akun berbeda di tiap perangkat (mis. Ilham di desktop, Biyaa di HP) — atau daftar akun baru dan gabung dengan kode undangan.
 
 > Microphone untuk voice note dan clipboard untuk menyalin kode undangan membutuhkan *secure context*. Di `http://localhost` keduanya aktif; dari HP via `http://192.168.x.x` browser mungkin membatasi mic/clipboard. Voice note tetap bisa diunggah sebagai file audio; kode undangan bisa disalin manual. Untuk produksi, sajikan lewat HTTPS (reverse proxy seperti Caddy/Nginx atau hosting platform).
 

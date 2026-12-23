@@ -74,7 +74,7 @@ export function RegisterPage() {
           <form onSubmit={submit} className="col mt-2">
             <label className="field">
               <span className="label">Nama panggilan</span>
-              <input className="input" placeholder="Misalnya: Bunga" value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={24} required />
+              <input className="input" placeholder="Misalnya: Ilham" value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={24} required />
             </label>
             <label className="field">
               <span className="label">Email</span>

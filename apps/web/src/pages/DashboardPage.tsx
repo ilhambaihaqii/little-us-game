@@ -78,7 +78,7 @@ function NoCoupleView() {
               <p className="muted small">Kamu akan menjadi pemilik dunia. Nanti pasangan bisa bergabung lewat kode undangan.</p>
               <label className="field">
                 <span className="label">Nama dunia (opsional)</span>
-                <input className="input" placeholder="Contoh: Rumah Kecil Bunga & Senja" value={name} onChange={(e) => setName(e.target.value)} maxLength={32} />
+                <input className="input" placeholder="Contoh: Rumah Kecil Ilham & Biyaa" value={name} onChange={(e) => setName(e.target.value)} maxLength={32} />
               </label>
               <div className="form-grid">
                 <label className="field">

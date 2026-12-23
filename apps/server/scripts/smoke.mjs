@@ -99,24 +99,24 @@ async function main() {
   assert.equal(health.ok, true);
   ok("GET /api/health");
 
-  const bunga = await api("POST", "/api/auth/login", null, { email: "bunga@littleus.app", password: "littleus123" }, 200);
-  const senja = await api("POST", "/api/auth/login", null, { email: "senja@littleus.app", password: "littleus123" }, 200);
-  assert.ok(bunga.token && senja.token);
-  assert.equal(bunga.bootstrap.members.length, 2);
-  assert.ok(bunga.bootstrap.memories.length >= 4, "demo memories");
-  assert.ok(bunga.bootstrap.gifts.length >= 5, "demo gifts");
-  assert.equal(bunga.bootstrap.pets.length, 3);
-  assert.equal(bunga.bootstrap.giftCatalog.length, 14);
-  assert.equal(bunga.bootstrap.couple.inviteCode, "LOVE01");
+  const biyaa = await api("POST", "/api/auth/login", null, { email: "biyaa@littleus.app", password: "littleus123" }, 200);
+  const ilham = await api("POST", "/api/auth/login", null, { email: "ilham@littleus.app", password: "littleus123" }, 200);
+  assert.ok(biyaa.token && ilham.token);
+  assert.equal(biyaa.bootstrap.members.length, 2);
+  assert.ok(biyaa.bootstrap.memories.length >= 4, "demo memories");
+  assert.ok(biyaa.bootstrap.gifts.length >= 5, "demo gifts");
+  assert.equal(biyaa.bootstrap.pets.length, 3);
+  assert.equal(biyaa.bootstrap.giftCatalog.length, 14);
+  assert.equal(biyaa.bootstrap.couple.inviteCode, "LOVE01");
   ok("demo login + bootstrap (couple, memories, gifts, pets, catalog)");
 
-  const badLogin = await api("POST", "/api/auth/login", null, { email: "bunga@littleus.app", password: "wrong" }, 401);
+  const badLogin = await api("POST", "/api/auth/login", null, { email: "biyaa@littleus.app", password: "wrong" }, 401);
   assert.ok(badLogin.error);
   const noAuth = await api("GET", "/api/auth/me", null, undefined, 401);
   assert.ok(noAuth.error);
   ok("wrong password / missing token rejected");
 
-  const teddy = bunga.bootstrap.gifts.find((g) => g.name === "Our First Teddy Bear");
+  const teddy = biyaa.bootstrap.gifts.find((g) => g.name === "Our First Teddy Bear");
   assert.ok(teddy, "seeded teddy gift");
   assert.equal(teddy.givenDate, "2026-12-18");
   assert.equal(teddy.modelType, "teddy");
@@ -135,10 +135,10 @@ async function main() {
   await api("GET", `/api/media/gift/${teddy.assets[0].id}`, null, undefined, 403);
   ok("signed private media URL works; tampered/unsigned URL rejected");
 
-  const necklaceDemo = bunga.bootstrap.gifts.find((g) => g.catalogId === "necklace");
-  assert.ok(necklaceDemo && necklaceDemo.equipment && necklaceDemo.equipment.userId === bunga.profile.id);
-  assert.ok(bunga.bootstrap.character.equipped.some((e) => e.slot === "neck"));
-  ok("demo wearable necklace equipped on Bunga");
+  const necklaceDemo = biyaa.bootstrap.gifts.find((g) => g.catalogId === "necklace");
+  assert.ok(necklaceDemo && necklaceDemo.equipment && necklaceDemo.equipment.userId === biyaa.profile.id);
+  assert.ok(biyaa.bootstrap.character.equipped.some((e) => e.slot === "neck"));
+  ok("demo wearable necklace equipped on Biyaa");
 
   // ── 2. Registration, couple pairing, invite limits ─────────────────────────
   section("Auth, couple pairing & membership limits");
@@ -581,14 +581,14 @@ async function main() {
 
   // ── Authorization across couples ───────────────────────────────────────────
   section("Cross-couple authorization");
-  const allGifts = bunga.bootstrap.gifts;
+  const allGifts = biyaa.bootstrap.gifts;
   // Tester C (unpaired) and Tester A/B (different couple) must not touch demo couple resources.
-  await api("PATCH", `/api/memories/${bunga.bootstrap.memories[0].id}`, tokenA, { title: "hacked" }, 404);
+  await api("PATCH", `/api/memories/${biyaa.bootstrap.memories[0].id}`, tokenA, { title: "hacked" }, 404);
   await api("DELETE", `/api/gifts/${allGifts[0].id}`, tokenA, undefined, 404);
   await api("POST", `/api/gifts/${allGifts[0].id}/customize`, tokenA, { color: "#000000" }, 404);
-  await api("POST", `/api/pets/${bunga.bootstrap.pets[0].id}/action`, tokenA, { action: "pet" }, 404);
-  await api("DELETE", `/api/memories/objects/${bunga.bootstrap.memoryObjects[0].id}`, tokenA, undefined, 404);
-  await api("PATCH", `/api/pets/${bunga.bootstrap.pets[0].id}`, tokenB, { name: "Hacked" }, 404);
+  await api("POST", `/api/pets/${biyaa.bootstrap.pets[0].id}/action`, tokenA, { action: "pet" }, 404);
+  await api("DELETE", `/api/memories/objects/${biyaa.bootstrap.memoryObjects[0].id}`, tokenA, undefined, 404);
+  await api("PATCH", `/api/pets/${biyaa.bootstrap.pets[0].id}`, tokenB, { name: "Hacked" }, 404);
   ok("other couples cannot read/modify demo couple memories, gifts, pets, or objects (404)");
 
   console.log(`\nALL ${passed} CHECKS PASSED ✔`);

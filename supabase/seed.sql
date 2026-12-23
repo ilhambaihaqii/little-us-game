@@ -1,9 +1,9 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 -- Little Us — seed.sql
 -- Katalog model hadiah 3D global (gift_catalog). Aman dijalankan berulang kali.
--- Data contoh pasangan (Bunga & Senja) dibuat otomatis oleh server lokal
+-- Data contoh pasangan (Ilham & Biyaa) dibuat otomatis oleh server lokal
 -- (apps/server/src/seed.ts); untuk Supabase, daftar akun lewat Auth lalu buat
--- couple lewat RPC public.create_couple('Bunga & Senja').
+-- couple lewat RPC public.create_couple('Ilham & Biyaa').
 -- ═══════════════════════════════════════════════════════════════════════════
 
 insert into public.gift_catalog

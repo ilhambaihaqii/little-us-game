@@ -21,7 +21,7 @@ services:
       # Dibuat acak oleh Render saat Blueprint pertama kali diterapkan.
       - key: JWT_SECRET
         generateValue: true
-      # "true" = akun demo Bunga & Senja dibuat otomatis saat boot.
+      # "true" = akun demo Ilham & Biyaa dibuat otomatis saat boot.
       # Set "false" bila ingin dunia benar-benar kosong (dengan konsekuensi akun demo tidak ada).
       - key: SEED_DEMO
         value: "true"

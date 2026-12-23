@@ -92,17 +92,17 @@ export function LoginPage() {
           </form>
 
           <div className="demo-box mt-2">
-            <div className="strong small mb-1">✨ Coba akun demo (dunia “Bunga &amp; Senja”)</div>
+            <div className="strong small mb-1">✨ Coba akun demo (dunia “Ilham &amp; Biyaa”)</div>
             <div className="row" style={{ gap: "0.45rem" }}>
-              <button type="button" className="btn btn-soft btn-sm" disabled={busy !== null} onClick={() => submit(undefined, { email: "bunga@littleus.app", password: "littleus123" }, "bunga")}>
-                {busy === "bunga" ? <LoaderCircle className="spin" size={14} /> : "🌸"} Masuk sebagai Bunga
+              <button type="button" className="btn btn-soft btn-sm" disabled={busy !== null} onClick={() => submit(undefined, { email: "biyaa@littleus.app", password: "littleus123" }, "biyaa")}>
+                {busy === "biyaa" ? <LoaderCircle className="spin" size={14} /> : "🌸"} Masuk sebagai Biyaa
               </button>
-              <button type="button" className="btn btn-lav btn-sm" disabled={busy !== null} onClick={() => submit(undefined, { email: "senja@littleus.app", password: "littleus123" }, "senja")}>
-                {busy === "senja" ? <LoaderCircle className="spin" size={14} /> : "🌙"} Masuk sebagai Senja
+              <button type="button" className="btn btn-lav btn-sm" disabled={busy !== null} onClick={() => submit(undefined, { email: "ilham@littleus.app", password: "littleus123" }, "ilham")}>
+                {busy === "ilham" ? <LoaderCircle className="spin" size={14} /> : "🌙"} Masuk sebagai Ilham
               </button>
             </div>
             <div className="tiny muted mt-1">
-              Buka dua jendela/browser berbeda — satu Bunga, satu Senja — untuk mencoba mode berdua secara real-time.
+              Buka dua jendela/browser berbeda — satu Ilham, satu Biyaa — untuk mencoba mode berdua secara real-time.
             </div>
           </div>
 

@@ -77,7 +77,7 @@ export function LandingPage() {
         </div>
         <div className="hero-stage">
           <ThreePreview content={content} autoRotate hint="Seret untuk memutar ✨" />
-          <div className="hero-float" style={{ top: "0.9rem", left: "0.9rem" }}>💗 Bunga &amp; Senja</div>
+          <div className="hero-float" style={{ top: "0.9rem", left: "0.9rem" }}>💗 Ilham &amp; Biyaa</div>
           <div className="hero-float" style={{ bottom: "0.9rem", right: "0.9rem", animationDelay: "1.2s" }}>🏡 Rumah kami di Little Us</div>
         </div>
       </section>

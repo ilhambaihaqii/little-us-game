@@ -116,8 +116,8 @@ Data demo otomatis dibuat saat boot pertama (matikan dengan `SEED_DEMO=false`):
 
 | Peran | Email | Password |
 | --- | --- | --- |
-| Bunga (pembuat dunia) | `bunga@littleus.app` | `littleus123` |
-| Senja (pasangan) | `senja@littleus.app` | `littleus123` |
+| Ilham (pasangan) | `ilham@littleus.app` | `littleus123` |
+| Biyaa (pembuat dunia) | `biyaa@littleus.app` | `littleus123` |
 
 Kode undangan dunia demo: **`LOVE01`**. Untuk mencoba alur undangan, daftar akun baru lalu masukkan kode tersebut di Dashboard (atau buat dunia baru dan bagikan kode 6 karakternya).
 

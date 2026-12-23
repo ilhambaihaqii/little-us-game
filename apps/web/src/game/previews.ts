@@ -18,8 +18,8 @@ import { heartMesh, rbox, cyl, mat, at } from "./utils";
 
 /** Two chibi characters standing together — used on landing/auth pages. */
 export function couplePreviewContent(): PreviewContent {
-  const a = createCharacterRigForLook({ ...DEFAULT_LOOK, name: "Bunga", modelKind: "girl", hairStyle: "long" });
-  const b = createCharacterRigForLook({ ...DEFAULT_LOOK, name: "Senja", modelKind: "boy", bodyType: "tall" });
+  const a = createCharacterRigForLook({ ...DEFAULT_LOOK, name: "Biyaa", modelKind: "girl", hairStyle: "long" });
+  const b = createCharacterRigForLook({ ...DEFAULT_LOOK, name: "Ilham", modelKind: "boy", bodyType: "tall" });
   const group = new THREE.Group();
   a.root.position.set(-0.78, 0, 0);
   a.root.rotation.y = 0.22;

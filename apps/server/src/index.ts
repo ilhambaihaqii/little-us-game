@@ -154,7 +154,7 @@ httpServer.listen(PORT, "0.0.0.0", () => {
   console.log(`      WebSocket  → ws://localhost:${PORT}`);
   console.log(`      Database   → ${config.dbPath}`);
   console.log(`      Frontend   → ${fs.existsSync(indexHtml) ? `http://localhost:${PORT} (built web app)` : config.clientOrigin + " (vite dev server)"}`);
-  console.log("      Demo login → bunga@littleus.app / littleus123");
+  console.log("      Demo login → ilham@littleus.app / biyaa@littleus.app (sandi: littleus123)");
   console.log("");
 });
 

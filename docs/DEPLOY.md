@@ -29,14 +29,14 @@ Setiap `git push` ke branch `main` otomatis memicu deploy ulang.
 | Health check | `/api/health` |
 | `JWT_SECRET` | dibuat acak oleh Render |
 | `NODE_ENV` | `production` |
-| `SEED_DEMO` | `"true"` (akun demo Bunga & Senja otomatis dibuat saat boot) |
+| `SEED_DEMO` | `"true"` (akun demo Ilham & Biyaa otomatis dibuat saat boot) |
 
 Frontend hasil build memakai origin yang sama untuk REST (`/api`) dan WebSocket (`wss://<domain-render>`), jadi tidak perlu mengisi `VITE_API_URL` / `VITE_WS_URL`.
 
 ### Catatan paket gratis Render (penting)
 
 - **Tidur setelah idle:** layanan gratis dihentikan setelah ±15 menit tanpa traffic. Saat dibuka lagi, permintaan pertama bisa terasa lambat (±30–60 detik) selagi instance dinyalakan.
-- **Disk sementara (ephemeral):** file SQLite (`apps/server/data/little-us.sqlite`) dan upload hilang setiap restart/redeploy. Server otomatis membuat ulang database + data demo (Bunga, Senja, kode undangan `LOVE01`). Cocok untuk main-main; jangan dipakai menyimpan kenangan yang penting.
+- **Disk sementara (ephemeral):** file SQLite (`apps/server/data/little-us.sqlite`) dan upload hilang setiap restart/redeploy. Server otomatis membuat ulang database + data demo (Ilham, Biyaa, kode undangan `LOVE01`). Cocok untuk main-main; jangan dipakai menyimpan kenangan yang penting.
 - **Ingin data permanen?** Upgrade web service ke paket berbayar, lalu:
   1. Tambahkan **Disk** di dashboard Render: mount path `/data` (mis. 1 GB).
   2. Tambahkan environment variable `DATA_DIR=/data`.
@@ -48,11 +48,11 @@ Frontend hasil build memakai origin yang sama untuk REST (`/api`) dan WebSocket 
 
 1. Buka URL Render (`https://...onrender.com`) di Chrome Android / Safari iOS. Jika baru dibuka setelah idle, tunggu ±1 menit lalu muat ulang.
 2. Login dengan akun demo:
-   - **Bunga** — `bunga@littleus.app` / `littleus123`
-   - **Senja** — `senja@littleus.app` / `littleus123`
+   - **Ilham** — `ilham@littleus.app` / `littleus123`
+   - **Biyaa** — `biyaa@littleus.app` / `littleus123`
    - Atau daftar akun baru lalu gabung dunia dengan kode undangan `LOVE01`.
 3. Di halaman **Dunia 3D**: gunakan **joystick kiri-bawah** untuk jalan, **seret layar** untuk memutar kamera, dan panel HUD kanan untuk chat, interaksi, emote, hewan, dan mini game.
-4. Untuk bermain berdua: buka di dua perangkat dengan akun berbeda (mis. Bunga di HP, Senja di laptop). Satu dunia (`couple`) berisi maksimal 2 pemain online.
+4. Untuk bermain berdua: buka di dua perangkat dengan akun berbeda (mis. Ilham di HP, Biyaa di laptop). Satu dunia (`couple`) berisi maksimal 2 pemain online.
 5. Kualitas grafis menyesuaikan perangkat mobile secara otomatis; bisa diubah di **Settings → Kualitas Grafis 3D** (pilih **Rendah** bila terasa berat).
 
 > Karena memakai HTTPS, fitur yang butuh *secure context* (mikrofon voice note, clipboard) ikut aktif di HP.
