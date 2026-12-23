@@ -55,9 +55,11 @@ export type BottomStyle = "pants" | "skirt" | "shorts";
 export type ShoesStyle = "sneakers" | "boots" | "maryjanes" | "slippers";
 export type AccessoryStyle = "none" | "glasses" | "ribbon" | "headphones" | "flower" | "cap";
 export type ExpressionStyle = "smile" | "blush" | "wink" | "sleepy" | "pout" | "joy";
+export type CharacterModelKind = "classic" | "boy" | "girl";
 
 export interface CharacterLook {
   name: string;
+  modelKind: CharacterModelKind;
   bodyType: BodyType;
   skinColor: string;
   eyeShape: EyeShape;

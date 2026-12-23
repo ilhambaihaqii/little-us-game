@@ -74,6 +74,7 @@ export function CharacterCreatorPage() {
     if (!existing) return base;
     return {
       name: existing.name || profile.displayName,
+      modelKind: existing.modelKind ?? "classic",
       bodyType: existing.bodyType,
       skinColor: existing.skinColor,
       eyeShape: existing.eyeShape,
@@ -169,10 +170,10 @@ export function CharacterCreatorPage() {
       <PageHead
         eyebrow="Character Creator"
         title="Rancang karaktermu"
-        desc="Pilih bentuk tubuh, warna kulit, gaya rambut, pakaian, sepatu, aksesori, dan ekspresi. Semua perubahan langsung terlihat di preview 3D dan tersinkron ke dunia."
+        desc="Pilih model, coba animasinya, lalu simpan untuk memakai karakter ini di dunia kalian."
         actions={
           <>
-            <button className="btn btn-secondary btn-sm" onClick={randomize}><Shuffle size={15} /> Acak</button>
+            {look.modelKind === "classic" && <button className="btn btn-secondary btn-sm" onClick={randomize}><Shuffle size={15} /> Acak</button>}
             <button className="btn btn-ghost btn-sm" onClick={() => { setLook(initial); setAnim("wave"); }}><RotateCcw size={15} /> Kembalikan</button>
           </>
         }
@@ -181,7 +182,7 @@ export function CharacterCreatorPage() {
       <div className="creator-layout">
         <div>
           <div className="creator-stage">
-            <ThreePreview content={content} autoRotate hint="Seret untuk memutar karakter" />
+            <ThreePreview content={content} autoRotate={false} hint="Seret untuk memutar karakter" />
           </div>
           <div className="card card-pad mt-2">
             <div className="row-between mb-1">
@@ -218,6 +219,17 @@ export function CharacterCreatorPage() {
             <input className="input" value={look.name} maxLength={16} onChange={(e) => set("name", e.target.value)} placeholder="Nama karakter" />
           </div>
 
+          <div className="opt-card">
+            <div className="opt-title"><span>Model 3D</span></div>
+            <Choices options={CHARACTER_OPTIONS.modelKind} value={look.modelKind} onChange={(v) => set("modelKind", v)} />
+            {look.modelKind !== "classic" && <>
+              <p className="tiny muted">Wajah dan pakaian model ini tetap. Pilih Klasik untuk mengatur detail penampilan.</p>
+              <div className="opt-title mt-2"><span>Tinggi karakter</span></div>
+              <Choices options={CHARACTER_OPTIONS.bodyType} value={look.bodyType} onChange={(v) => set("bodyType", v)} />
+            </>}
+          </div>
+
+          {look.modelKind === "classic" && <>
           <div className="opt-card">
             <div className="opt-title"><span>👗 Couple Outfit</span><span>warna serasi berdua</span></div>
             <p className="tiny muted" style={{ marginTop: -2 }}>Pilih palet pakaian couple — warna atas &amp; bawah langsung menyesuaikan. Pasanganmu bisa memilih palet yang sama.</p>
@@ -292,6 +304,7 @@ export function CharacterCreatorPage() {
             <div className="opt-title"><span>🎀 Aksesori</span></div>
             <Choices options={CHARACTER_OPTIONS.accessory} value={look.accessory} onChange={(v) => set("accessory", v)} />
           </div>
+          </>}
         </div>
       </div>
     </div>

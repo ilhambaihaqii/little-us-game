@@ -2,6 +2,7 @@ import type {
   AccessoryStyle,
   BodyType,
   CharacterLook,
+  CharacterModelKind,
   EyeShape,
   FishDefinition,
   FlowerDefinition,
@@ -58,6 +59,11 @@ export const EYE_COLORS = ["#4A3B47", "#6B4A3A", "#8C6B4F", "#4F7DA3", "#5B9A7A"
 export const PASTEL_COLORS = ["#F8DCE8", "#E8DDF8", "#DDF0DE", "#FFF0D5", "#F4B6C8", "#C7B2EC", "#A8D8C0", "#F7D08A", "#F5A9A0", "#9CC7E8", "#FFFFFF", "#5C4A58", "#F2A7C3", "#B8A1E3"];
 
 export const CHARACTER_OPTIONS = {
+  modelKind: [
+    { value: "classic", label: "Klasik" },
+    { value: "boy", label: "Anak Laki-laki" },
+    { value: "girl", label: "Anak Perempuan" },
+  ] as { value: CharacterModelKind; label: string }[],
   bodyType: [
     { value: "petite", label: "Mungil" },
     { value: "standard", label: "Standar" },
@@ -129,6 +135,7 @@ export const COUPLE_OUTFITS = [
 
 export const DEFAULT_LOOK: CharacterLook = {
   name: "Aku",
+  modelKind: "classic",
   bodyType: "standard",
   skinColor: "#FFE6D5",
   eyeShape: "round",

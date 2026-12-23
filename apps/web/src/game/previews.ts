@@ -10,7 +10,7 @@ import type {
 } from "@little-us/types";
 import { DEFAULT_LOOK, FURNITURE_BY_ID } from "@little-us/shared";
 import type { PreviewContent } from "../components/ThreePreview";
-import { createCharacterRig } from "./characters/CharacterRig";
+import { createCharacterRigForLook } from "./characters/HunyuanCharacterRig";
 import { createPetRig } from "./pets/PetRig";
 import { createGiftModel } from "./gifts/GiftModels";
 import { createFurnitureModel } from "./furniture/FurnitureModels";
@@ -18,8 +18,8 @@ import { heartMesh, rbox, cyl, mat, at } from "./utils";
 
 /** Two chibi characters standing together — used on landing/auth pages. */
 export function couplePreviewContent(): PreviewContent {
-  const a = createCharacterRig({ ...DEFAULT_LOOK, name: "Bunga", hairStyle: "long", hairColor: "#5A3B2E", topStyle: "cardigan", topColor: "#F8DCE8", bottomStyle: "skirt", bottomColor: "#FFF0D5", accessory: "ribbon", expression: "blush" }, []);
-  const b = createCharacterRig({ ...DEFAULT_LOOK, name: "Senja", bodyType: "tall", hairStyle: "short", hairColor: "#3B2B2B", topStyle: "hoodie", topColor: "#C7D9F5", bottomStyle: "pants", bottomColor: "#5C4A58", accessory: "headphones", expression: "smile" }, []);
+  const a = createCharacterRigForLook({ ...DEFAULT_LOOK, name: "Bunga", modelKind: "girl", hairStyle: "long" });
+  const b = createCharacterRigForLook({ ...DEFAULT_LOOK, name: "Senja", modelKind: "boy", bodyType: "tall" });
   const group = new THREE.Group();
   a.root.position.set(-0.78, 0, 0);
   a.root.rotation.y = 0.22;
@@ -54,7 +54,7 @@ export function couplePreviewContent(): PreviewContent {
 
 /** Single character preview (Character Creator). */
 export function characterPreviewContent(look: Partial<CharacterLook>, equipped: EquippedGift[] = [], anim: CharacterAnimation = "idle", lookKey = ""): PreviewContent {
-  const rig = createCharacterRig(look, equipped);
+  const rig = createCharacterRigForLook(look, equipped);
   let lastKey = lookKey;
   void lastKey;
   return {

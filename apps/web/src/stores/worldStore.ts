@@ -82,6 +82,8 @@ let clientRef: Client | null = null;
 let currentToken: string | null = null;
 let manualClose = false;
 let reconnectLoop = false;
+/** In-flight connect() attempt, shared by duplicate callers (e.g. React StrictMode's double effect). */
+let connectAttempt: { coupleId: string; token: string; promise: Promise<void> } | null = null;
 let refreshTimer: number | null = null;
 let refreshHandler: (() => void) | null = null;
 
@@ -400,9 +402,17 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
   lastBought: null,
 
   connect: async (coupleId, token) => {
+    // React StrictMode runs mount effects twice, so connect() can be called again while the first
+    // join is still in flight. Share that attempt instead of opening a second socket: the extra
+    // socket would either steal our own seat or, once the room is full, land in a brand-new room
+    // where our partner is missing.
+    if (connectAttempt && connectAttempt.coupleId === coupleId && connectAttempt.token === token) {
+      return connectAttempt.promise;
+    }
     const cur = get();
     if (cur.coupleId === coupleId && (cur.status === "connected" || cur.status === "connecting" || cur.status === "reconnecting") && roomRef) return;
     if (roomRef) detachRoom();
+    connectAttempt = null;
     manualClose = false;
     reconnectLoop = false;
     set({
@@ -417,33 +427,43 @@ export const useWorldStore = create<WorldStoreState>((set, get) => ({
       snapshot: EMPTY_SNAPSHOT,
       version: cur.version + 1,
     });
-    try {
-      const client = new Client(wsUrl());
-      clientRef = client;
-      let room: Room | null = null;
-      const saved = localStorage.getItem(reconKey(coupleId));
-      if (saved) {
-        try {
-          room = await client.reconnect(saved);
-        } catch {
-          localStorage.removeItem(reconKey(coupleId));
-          room = null;
+    const promise = (async () => {
+      try {
+        const client = new Client(wsUrl());
+        clientRef = client;
+        let room: Room | null = null;
+        const saved = localStorage.getItem(reconKey(coupleId));
+        if (saved) {
+          try {
+            room = await client.reconnect(saved);
+          } catch {
+            localStorage.removeItem(reconKey(coupleId));
+            room = null;
+          }
         }
+        if (!room) room = await client.joinOrCreate("world", { token, coupleId });
+        if (manualClose) {
+          void room.leave(true);
+          return;
+        }
+        attachRoom(room, coupleId, token);
+      } catch (err) {
+        if (manualClose) return;
+        const msg = err instanceof Error ? err.message : "Gagal terhubung ke dunia.";
+        set({ status: "error", error: msg });
       }
-      if (!room) room = await client.joinOrCreate("world", { token, coupleId });
-      if (manualClose) {
-        void room.leave(true);
-        return;
-      }
-      attachRoom(room, coupleId, token);
-    } catch (err) {
-      if (manualClose) return;
-      const msg = err instanceof Error ? err.message : "Gagal terhubung ke dunia.";
-      set({ status: "error", error: msg });
+    })();
+    const attempt = { coupleId, token, promise };
+    connectAttempt = attempt;
+    try {
+      await promise;
+    } finally {
+      if (connectAttempt === attempt) connectAttempt = null;
     }
   },
 
   disconnect: () => {
+    connectAttempt = null;
     detachRoom();
     reconnectLoop = false;
     clearReconKeys();

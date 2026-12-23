@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS characters (
   user_id TEXT NOT NULL UNIQUE REFERENCES profiles(id) ON DELETE CASCADE,
   couple_id TEXT NOT NULL REFERENCES couples(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
+  model_kind TEXT NOT NULL DEFAULT 'classic',
   body_type TEXT NOT NULL,
   skin_color TEXT NOT NULL,
   eye_shape TEXT NOT NULL,
@@ -294,6 +295,10 @@ CREATE INDEX IF NOT EXISTS idx_gift_history_gift ON gift_history(gift_id);
 
 export function initDatabase(): void {
   db.exec(SCHEMA_SQL);
+  const columns = db.prepare("PRAGMA table_info(characters)").all() as { name: string }[];
+  if (!columns.some((column) => column.name === "model_kind")) {
+    db.exec("ALTER TABLE characters ADD COLUMN model_kind TEXT NOT NULL DEFAULT 'classic'");
+  }
 }
 
 export function nowIso(): string {

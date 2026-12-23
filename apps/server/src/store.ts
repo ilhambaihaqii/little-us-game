@@ -319,6 +319,7 @@ function isHex(value: unknown): value is string {
 export function sanitizeLook(input: any, fallback: CharacterLook = DEFAULT_LOOK): CharacterLook {
   return {
     name: typeof input?.name === "string" && input.name.trim() ? input.name.trim().slice(0, 16) : fallback.name,
+    modelKind: pick(CHARACTER_OPTIONS.modelKind, input?.modelKind, fallback.modelKind),
     bodyType: pick(CHARACTER_OPTIONS.bodyType, input?.bodyType, fallback.bodyType),
     skinColor: isHex(input?.skinColor) ? input.skinColor : fallback.skinColor,
     eyeShape: pick(CHARACTER_OPTIONS.eyeShape, input?.eyeShape, fallback.eyeShape),
@@ -344,6 +345,7 @@ function rowToCharacter(row: any): Character {
     userId: row.user_id,
     coupleId: row.couple_id,
     name: row.name,
+    modelKind: row.model_kind === "boy" || row.model_kind === "girl" ? row.model_kind : "classic",
     bodyType: row.body_type,
     skinColor: row.skin_color,
     eyeShape: row.eye_shape,
@@ -371,6 +373,7 @@ export function ensureCharacter(profile: Profile, coupleId: string): Character {
   const isPartner = membership?.slot === 2;
   const look: CharacterLook = {
     ...DEFAULT_LOOK,
+    modelKind: isPartner ? "girl" : "boy",
     name: profile.displayName.split(/\s+/)[0].slice(0, 16) || "Aku",
     hairStyle: isPartner ? "long" : "short",
     topStyle: isPartner ? "cardigan" : "hoodie",
@@ -384,11 +387,11 @@ export function ensureCharacter(profile: Profile, coupleId: string): Character {
 
 function insertCharacter(userId: string, coupleId: string, look: CharacterLook): void {
   db.prepare(
-    `INSERT INTO characters (id, user_id, couple_id, name, body_type, skin_color, eye_shape, eye_color, hair_style, hair_color,
+    `INSERT INTO characters (id, user_id, couple_id, name, model_kind, body_type, skin_color, eye_shape, eye_color, hair_style, hair_color,
       top_style, top_color, bottom_style, bottom_color, shoes_style, shoes_color, accessory, expression, couple_outfit, couple_color, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
-    uid(), userId, coupleId, look.name, look.bodyType, look.skinColor, look.eyeShape, look.eyeColor, look.hairStyle, look.hairColor,
+    uid(), userId, coupleId, look.name, look.modelKind, look.bodyType, look.skinColor, look.eyeShape, look.eyeColor, look.hairStyle, look.hairColor,
     look.topStyle, look.topColor, look.bottomStyle, look.bottomColor, look.shoesStyle, look.shoesColor, look.accessory, look.expression,
     look.coupleOutfit ? 1 : 0, look.coupleColor, nowIso(),
   );
@@ -408,11 +411,11 @@ export function updateCharacter(userId: string, coupleId: string, input: any): C
   const look = sanitizeLook(input, current ? { ...current } : DEFAULT_LOOK);
   if (current) {
     db.prepare(
-      `UPDATE characters SET name = ?, body_type = ?, skin_color = ?, eye_shape = ?, eye_color = ?, hair_style = ?, hair_color = ?,
+      `UPDATE characters SET name = ?, model_kind = ?, body_type = ?, skin_color = ?, eye_shape = ?, eye_color = ?, hair_style = ?, hair_color = ?,
        top_style = ?, top_color = ?, bottom_style = ?, bottom_color = ?, shoes_style = ?, shoes_color = ?, accessory = ?, expression = ?,
        couple_outfit = ?, couple_color = ?, updated_at = ? WHERE user_id = ?`,
     ).run(
-      look.name, look.bodyType, look.skinColor, look.eyeShape, look.eyeColor, look.hairStyle, look.hairColor,
+      look.name, look.modelKind, look.bodyType, look.skinColor, look.eyeShape, look.eyeColor, look.hairStyle, look.hairColor,
       look.topStyle, look.topColor, look.bottomStyle, look.bottomColor, look.shoesStyle, look.shoesColor, look.accessory, look.expression,
       look.coupleOutfit ? 1 : 0, look.coupleColor, nowIso(), userId,
     );

@@ -4,7 +4,8 @@ import { FURNITURE_BY_ID, GIFT_CATALOG, MEMORY_OBJECT_MAP, clampToWorld, default
 import { mediaUrl } from "../../services/api";
 import type { ClientWorldSnapshot, PlayerSnap } from "../../stores/worldStore";
 import { disposeTree, loadPhotoTexture, makeLabelSprite, setShadows } from "../utils";
-import { createCharacterRig, equippedFromJson, lookFromJson, type CharacterRig } from "../characters/CharacterRig";
+import { equippedFromJson, lookFromJson, type CharacterRig } from "../characters/CharacterRig";
+import { createCharacterRigForLook } from "../characters/HunyuanCharacterRig";
 import { createPetRig, type PetRig } from "../pets/PetRig";
 import { createFurnitureModel } from "../furniture/FurnitureModels";
 import { createGiftModel } from "../gifts/GiftModels";
@@ -394,7 +395,7 @@ export class EntityManager {
     local: boolean,
     keep: { tx: number; tz: number; trot: number; tanim: CharacterAnimation },
   ): PlayerEnt {
-    const rig = createCharacterRig(lookFromJson(p.lookJson), equippedFromJson(p.equipmentJson));
+    const rig = createCharacterRigForLook(lookFromJson(p.lookJson), equippedFromJson(p.equipmentJson));
     const root = rig.root;
     const label = makeLabelSprite(p.name, {
       fontSize: 42,
@@ -403,7 +404,7 @@ export class EntityManager {
       border: local ? "#F7D08A" : "#F4B6C8",
       color: "#6B4F5E",
     });
-    label.position.set(0, 2.68, 0);
+    label.position.set(0, rig.height + 0.82, 0);
     root.add(label);
     root.userData.pickKind = local ? "self" : "partner";
     root.userData.pickId = userId;
