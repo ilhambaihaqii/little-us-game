@@ -1,0 +1,27 @@
+# Render Blueprint — Little Us (web + REST API + WebSocket Colyseus) dalam satu web service.
+#
+# Cara deploy: https://dashboard.render.com → New + → Blueprint → pilih repo GitHub → Apply.
+# Panduan lengkap (termasuk catatan paket gratis): docs/DEPLOY.md
+services:
+  - type: web
+    name: little-us-game
+    runtime: node
+    region: singapore
+    plan: free
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: NODE_ENV
+        value: production
+      # Dibuat acak oleh Render saat Blueprint pertama kali diterapkan.
+      - key: JWT_SECRET
+        generateValue: true
+      # "true" = akun demo Bunga & Senja dibuat otomatis saat boot.
+      # Set "false" bila ingin dunia benar-benar kosong (dengan konsekuensi akun demo tidak ada).
+      - key: SEED_DEMO
+        value: "true"

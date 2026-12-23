@@ -89,6 +89,8 @@ npm start                  # server di http://localhost:2567 (menyajikan API + w
 
 Buka **http://localhost:2567** di browser desktop atau Android. Untuk pengujian dua perangkat, buka `http://<IP-LAN-komputer>:2567` dari HP yang terhubung ke Wi-Fi yang sama (lihat [docs/SETUP.md](./docs/SETUP.md#bermain-dari-hp-android--perangkat-lain)).
 
+**Mau dimainkan dari HP lewat internet (HTTPS)?** Deploy ke Render memakai `render.yaml` yang sudah tersedia — ikuti [docs/DEPLOY.md](./docs/DEPLOY.md). (GitHub Pages tidak bisa dipakai karena game butuh server Node + WebSocket.)
+
 Mode pengembangan dengan hot-reload:
 
 ```powershell
@@ -154,6 +156,7 @@ Panduan lengkap ada di [docs/GAMEPLAY.md](./docs/GAMEPLAY.md).
 ## 📚 Dokumentasi
 
 - [docs/SETUP.md](./docs/SETUP.md) — instalasi, konfigurasi `.env`, menjalankan, bermain dari HP Android, troubleshooting.
+- [docs/DEPLOY.md](./docs/DEPLOY.md) — deploy ke Render lewat GitHub, catatan paket gratis, dan bermain dari HP via HTTPS.
 - [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — struktur monorepo, alur data, protokol Colyseus, sistem 3D, performa.
 - [docs/SECURITY.md](./docs/SECURITY.md) — autentikasi, otorisasi per-couple, RLS, storage privat, validasi.
 - [docs/SUPABASE.md](./docs/SUPABASE.md) — menerapkan migrasi, RLS, RPC, Storage, dan catatan integrasi.
