@@ -132,7 +132,7 @@ Dengan server berjalan di port default:
 node apps/server/scripts/smoke.mjs
 ```
 
-Skrip ini menguji alur REST dan realtime (auth, couple, karakter, dunia, furnitur, pets, memori + upload media bertanda tangan, hadiah + penempatan + wearable, Colyseus join/sync/interaksi/minigame). Untuk server di alamat lain: `BASE_URL=http://host:2567 node apps/server/scripts/smoke.mjs`.
+Skrip ini menguji alur REST dan realtime (auth, couple, karakter, dunia, furnitur, pets, memori + upload media bertanda tangan, hadiah + penempatan + wearable, Colyseus join/sync/interaksi/minigame). Untuk server di alamat lain: `BASE=http://host:2567 node apps/server/scripts/smoke.mjs` (di PowerShell: `$env:BASE="http://host:2567"; node apps/server/scripts/smoke.mjs`). Alamat WebSocket otomatis mengikuti `BASE`; timpa dengan `WS=ws://host:2567` bila perlu.
 
 ## 8. Typecheck & Build
 

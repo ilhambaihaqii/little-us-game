@@ -7,7 +7,7 @@ import { Client } from "colyseus.js";
 import { EMOJIS, REACTION_EMOJIS } from "@little-us/shared";
 
 const BASE = process.env.BASE || "http://localhost:2567";
-const WS = process.env.WS || "ws://localhost:2567";
+const WS = process.env.WS || BASE.replace(/^http/i, "ws");
 
 let passed = 0;
 function ok(label) {
